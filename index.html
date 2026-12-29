@@ -117,14 +117,48 @@ h1{font-weight:900;letter-spacing:-.055em}
 .garage-bottom{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 @media(max-width:700px){header{gap:8px}.header-actions{gap:5px}#garageBtn,#sound{padding:8px 10px;font-size:12px}.level-head{gap:8px}.mode-selector button{padding:8px 10px;font-size:13px}.hud{gap:6px}.hud button{padding:5px 8px;min-width:40px}.hud small{min-width:32px;font-size:11px}.garage-fields{gap:10px}}
 @media(pointer:coarse) and (orientation:portrait){#practiceStatus{bottom:max(16px,env(safe-area-inset-bottom))}}
+
+/* Full-screen play and community browser */
+body:is([data-state="playing"],[data-state="paused"],[data-state="won"],[data-state="dead"]){overflow:hidden;touch-action:none}
+body:is([data-state="playing"],[data-state="paused"],[data-state="won"],[data-state="dead"]) .stage{
+ position:fixed;inset:0;z-index:50;min-height:0;border:0;border-radius:0;background:radial-gradient(ellipse at center,#192c47,#080e1c 76%);display:flex;align-items:center;justify-content:center;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none
+}
+body:is([data-state="playing"],[data-state="paused"],[data-state="won"],[data-state="dead"]) canvas{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;aspect-ratio:16/9}
+body:is([data-state="playing"],[data-state="paused"],[data-state="won"],[data-state="dead"]) .hud{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));z-index:2}
+body:is([data-state="paused"],[data-state="won"],[data-state="dead"]) .overlay{z-index:3}
+body[data-state="playing"] #touchControl{display:none}
+body[data-state="playing"] #tapHint{display:block;position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:#a8c3db;font-size:13px;pointer-events:none;white-space:nowrap;opacity:.85}
+body[data-state="playing"] #practiceStatus:not([hidden])~#tapHint{display:none}
+#tapHint{display:none}
+.community{margin-top:26px;padding:20px;background:#111d31;border:1px solid #ffffff18;border-radius:24px}
+.community h2{margin:0;font-size:26px;letter-spacing:-.03em}
+.community-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.community-search{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.community-search input,.community-search select{border:1px solid #ffffff24;border-radius:13px;background:#0d1728;color:#f7fbff;padding:10px 14px;min-height:44px;font-size:16px}
+.community-search input{flex:1;min-width:150px}
+.community-list{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.online-card{display:flex;align-items:center;gap:10px;background:#1b2b43;border:1px solid #ffffff17;border-radius:15px;padding:12px}
+.online-card .online-info{flex:1;min-width:0;overflow:hidden}
+.online-info strong,.online-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.online-info small{font-size:13px;color:#afbdd3;margin-top:5px}
+.online-card button{padding:8px 10px}
+#communityStatus,#publishStatus{font-size:14px;color:#aabed6;line-height:1.4}
+#publishStatus a{color:#83fbe3}
+#publishStatus{overflow-wrap:anywhere}
+#communityMore{margin-top:12px}
+@media(max-width:700px){.community{padding:14px}.community-list{grid-template-columns:1fr}.community h2{font-size:22px}.online-card{padding:10px}.community-head{align-items:flex-start}.community-head button{padding:8px 10px;font-size:13px}}
 </style>
 </head>
 <body data-state="menu">
 <header><div class="brand">PULSE<span>VECTOR</span></div><div class="header-actions"><button id="garageBtn">Customize</button><button id="sound">♫ Sound on</button></div></header>
 <main>
-<section class="stage"><canvas id="canvas" width="960" height="540" aria-label="Pulse Vector game"></canvas><button id="touchControl" aria-label="Jump or hold to fly">TAP / HOLD<small>Jump · Fly · Wave</small></button><div class="hud" id="hud" hidden><small id="mode">CUBE</small><div class="track"><div class="fill" id="fill"></div></div><small id="percent">0%</small><button class="practice-control" id="checkpointAdd" title="Add checkpoint (C)" aria-label="Add checkpoint" hidden>+</button><button class="practice-control" id="checkpointRemove" title="Remove checkpoint (X)" aria-label="Remove checkpoint" hidden>−</button><button id="pause" aria-label="Pause">Ⅱ</button></div><div id="practiceStatus" hidden></div><div class="overlay" id="overlay"><div class="hero"><div class="eyebrow" id="tag">RHYTHM PLATFORMER</div><h1 id="title">PULSE<br>VECTOR</h1><p class="sub" id="desc">Find your rhythm. Jump, fly and weave through six original neon courses.</p><div class="actions" id="actions"><button class="primary" id="play">▶ Play</button><button id="openEditor">Level editor</button></div></div></div></section>
-<div class="editor" id="editor"><div class="editor-row"><input id="customName" value="My course" maxlength="32"><button id="saveLevel">Save</button><button class="primary" id="testLevel">▶ Test</button><button id="exitEditor">Exit editor</button></div><div class="editor-row" id="tools"></div><div class="editor-row"><span class="muted">Course position</span><input id="scroll" type="range" min="0" max="7200" step="40" value="0"><button id="extend">+ Length</button></div><div class="muted">Place objects by clicking the grid. Select Erase to remove them. Saved courses stay on this device.</div></div>
-<div class="level-head"><h2>Courses</h2><div class="mode-selector" aria-label="Course mode"><button id="normalMode" aria-pressed="true">Normal</button><button id="practiceMode" aria-pressed="false">Practice</button></div></div><div class="levels" id="levels"></div><div class="foot">Space, ↑, click or tap to jump · Hold to fly or climb in wave mode · R to restart · Esc to pause · Practice checkpoints C / X</div>
+<section class="stage" id="gameStage"><canvas id="canvas" width="960" height="540" aria-label="Pulse Vector game"></canvas><button id="touchControl" aria-label="Jump or hold to fly">TAP / HOLD<small>Jump · Fly · Wave</small></button><div class="hud" id="hud" hidden><small id="mode">CUBE</small><div class="track"><div class="fill" id="fill"></div></div><small id="percent">0%</small><button class="practice-control" id="checkpointAdd" title="Add checkpoint (C)" aria-label="Add checkpoint" hidden>+</button><button class="practice-control" id="checkpointRemove" title="Remove checkpoint (X)" aria-label="Remove checkpoint" hidden>−</button><button id="pause" aria-label="Pause">Ⅱ</button></div><div id="practiceStatus" hidden></div><div id="tapHint">Tap anywhere · Hold to fly or climb</div><div class="overlay" id="overlay"><div class="hero"><div class="eyebrow" id="tag">RHYTHM PLATFORMER</div><h1 id="title">PULSE<br>VECTOR</h1><p class="sub" id="desc">Find your rhythm. Jump, fly and weave through six original neon courses.</p><div class="actions" id="actions"><button class="primary" id="play">▶ Play</button><button id="openEditor">Level editor</button><button id="openCommunity">Community</button></div></div></div></section>
+<div class="editor" id="editor"><div class="editor-row"><input id="customName" value="My course" maxlength="32"><button id="saveLevel">Save</button><button id="publishLevel">Publish online</button><button class="primary" id="testLevel">▶ Test</button><button id="exitEditor">Exit editor</button></div><div class="editor-row"><input id="creatorName" maxlength="28" placeholder="Creator name (optional)" aria-label="Creator name"><label class="muted">Speed <input type="number" id="customSpeed" min="250" max="650" step="10" value="350"></label><span id="publishStatus" role="status"></span></div><div class="editor-row" id="tools"></div><div class="editor-row"><span class="muted">Course position</span><input id="scroll" type="range" min="0" max="7200" step="40" value="0"><button id="extend">+ Length</button></div><div class="muted">Place objects by clicking the grid. Select Erase to remove them. Saved courses stay on this device.</div></div>
+<div class="level-head"><h2>Courses</h2><div class="mode-selector" aria-label="Course mode"><button id="normalMode" aria-pressed="true">Normal</button><button id="practiceMode" aria-pressed="false">Practice</button></div></div><div class="levels" id="levels"></div>
+<section class="community" id="community"><div class="community-head"><h2>Community levels</h2><button id="communityCreate">Create a level</button></div>
+<form class="community-search" id="communitySearch"><input type="search" id="searchLevels" placeholder="Search levels or creators" maxlength="40" aria-label="Search community levels"><select id="communitySort" aria-label="Sort levels"><option value="newest">Newest</option><option value="popular">Most played</option></select><button type="submit">Search</button></form>
+<div id="communityStatus" role="status">Loading community levels…</div><div id="communityList" class="community-list"></div><button id="communityMore" hidden>Load more</button></section>
+<div class="foot">Space, ↑, click or tap to jump · Hold to fly or climb in wave mode · R to restart · Esc to pause · Practice checkpoints C / X</div>
 </main>
 <dialog id="garage">
  <div class="garage-header"><h2>Customize</h2><button id="closeGarage" aria-label="Close customization">Done</button></div>
@@ -141,37 +175,44 @@ const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getConte
 const W=960,H=540,FLOOR=440,CEIL=70, SIZE=32, BPM=140, BEAT=60/BPM;
 const themes=['#85fbe3','#77b9ff','#c1a2ff','#ffcd74','#ffa0c0','#ff766d'];
 const specs=[
- ['First Light','Beginner','cube',1,320,24],
- ['Glass Circuit','Easy','cube',2,350,32],
- ['Skyline Drift','Intermediate','ship',3,380,38],
- ['Prism Shift','Upper intermediate','wave',4,400,42],
- ['Voltage Run','Hard','mixed',5,430,48],
- ['Red Horizon','Advanced','mixed',6,470,54]
+ ['First Light','Beginner','cube',1,345,24],
+ ['Glass Circuit','Easy','cube',2,390,32],
+ ['Skyline Drift','Intermediate','ship',3,430,38],
+ ['Prism Shift','Upper intermediate','wave',4,470,42],
+ ['Voltage Run','Hard','mixed',5,515,48],
+ ['Red Horizon','Advanced','mixed',6,560,54]
 ];
 function makeLevel(spec,i){
  const [name,difficulty,kind,rank,speed,bars]=spec;
  const beat=speed*BEAT, length=Math.round(bars*4*beat+800), objects=[];
  const put=(type,x,y=FLOOR-36,w=36,h=36)=>objects.push({type,x,y,w,h});
  let current='cube';
+ const spike=(x,count=1)=>{for(let n=0;n<count;n++)put('spike',x+n*36)};
+ const wall=(x,phase)=>{
+  const gap=current==='wave'?Math.max(125,235-rank*18):Math.max(135,245-rank*18);
+  const center=255+Math.sin(phase*1.18)*(rank>=5?75:48)+Math.cos(phase*.51)*13;
+  const top=Math.max(CEIL+12,center-gap/2);
+  const bottom=Math.min(FLOOR-12,center+gap/2);
+  const width=Math.round(beat*(rank>=5?.78:.58));
+  put('block',x,CEIL,width,top-CEIL);
+  put('block',x,bottom,width,FLOOR-bottom);
+ };
  for(let b=0;b<bars;b++){
-  const x=140+Math.ceil(710/beat)*beat+b*4*beat;
-  const next=kind==='cube'?'cube':kind==='ship'?(b<3?'cube':'ship'):kind==='wave'?(b<3?'cube':'wave'):['cube','ship','wave','cube'][Math.min(3,Math.floor(b/(bars/4)))];
-  if(next!==current){put(next,x-130,CEIL,34,FLOOR-CEIL);current=next;continue;}
-  if(b===bars-1 || (b===3&&kind!=='cube'))continue;
+  const x=140+Math.ceil(610/beat)*beat+b*4*beat;
+  let next=kind==='cube'?'cube':kind==='ship'?(b<5?'cube':'ship'):kind==='wave'?(b<5?'cube':'wave'):['cube','ship','wave','cube'][Math.min(3,Math.floor(b/(bars/4)))];
+  if(next!==current){put(next,x-150,CEIL,34,FLOOR-CEIL);current=next;continue}
+  if(b===bars-1)continue;
   if(current==='cube'){
-   if(b%5===3&&rank>=2){put('pad',x,FLOOR-9,58,9);put('spike',x+beat*.95);put('spike',x+beat*.95+36);}
-   else if(b%5===2&&rank>=2){put('block',x,FLOOR-48,56,48);if(rank>=5)put('spike',x+beat*2.3);}
-   else {put('spike',x);if(rank>=2&&b%3===1)put('spike',x+36);if(rank>=5&&b%4===0)put('spike',x+72);if(rank>=3&&b%3===2)put('spike',x+beat*2.25);}
-  } else {
-   const high=70+rank*10+(b%3)*13, low=62+rank*9+((b+1)%3)*14;
-   const gap= current==='wave'? Math.max(165,260-rank*13):Math.max(155,260-rank*15);
-   const center=H/2+Math.sin(b*1.1)*42;
-   const top=Math.min(center-gap/2,CEIL+high), bottom=Math.max(center+gap/2,FLOOR-low);
-   put('block',x,CEIL,Math.round(beat*.8),top-CEIL);
-   put('block',x,bottom,Math.round(beat*.8),FLOOR-bottom);
+   if(b%8===5&&rank>=2){put('pad',x,FLOOR-9,58,9);spike(x+beat*.95,rank>=4?3:2);continue}
+   if(b%6===3&&rank>=2){put('block',x,FLOOR-(rank>=4?72:48),56,rank>=4?72:48);if(rank>=3)spike(x+beat*2,rank>=5?2:1);continue}
+   const count=rank===1?(b%3===2?2:1):rank>=4?(b%4===2?3:2):(b%3===1?2:1);
+   spike(x,count);
+   if(rank>=2||b%3!==0)spike(x+beat*2,rank>=5&&b%3!==1?2:1);
+  }else{
+   wall(x,b*2);wall(x+beat*2,b*2+1);
   }
  }
- return {id:'course'+i,name,difficulty,kind,speed,length,color:themes[i],objects};
+ return {id:'course-v3-'+i,name,difficulty,kind,speed,length,color:themes[i],objects};
 }
 const courses=specs.map(makeLevel);
 function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
@@ -231,20 +272,21 @@ function saveBest(){if(runPractice)return;let score=Math.min(100,Math.floor(play
 function renderCards(){const all=[...courses,...customs];$('levels').replaceChildren();all.forEach((l,i)=>{let b=document.createElement('button');b.className='card';b.style.setProperty('--color',l.color);let tile=document.createElement('span');tile.className='tile';tile.textContent=i<6?String(i+1).padStart(2,'0'):'✦';let content=document.createElement('span'), title=document.createElement('strong'), detail=document.createElement('small');title.textContent=l.name;detail.textContent=l.difficulty+' · '+l.kind+(practiceClears[l.id]?' · Practice ✓':'');content.append(title,detail);let score=document.createElement('span');score.className='best';score.textContent=(best[l.id]||0)+'%';b.append(tile,content,score);b.onclick=()=>{level=l;attempt=0;start()};$('levels').append(b);if(i>=6){let e=document.createElement('button');e.textContent='Edit '+l.name;e.onclick=()=>openEditor(l);$('levels').append(e)}})}
 renderCards();
 function overlay(tag,title,desc,buttons){$('tag').textContent=tag;$('title').textContent=title;$('desc').textContent=desc;$('actions').replaceChildren();buttons.forEach(([label,fn,primary])=>{let b=document.createElement('button');b.textContent=label;if(primary)b.className='primary';b.onclick=fn;$('actions').append(b)});$('overlay').hidden=false}
-function menu(){state='menu';music.pause();camera=0;held=false;runPractice=false;updateCheckpointStatus();$('hud').hidden=true;$('editor').classList.remove('active');overlay('RHYTHM PLATFORMER','PULSE VECTOR','Find your rhythm. Six original courses, from beginner to advanced.',[['▶ Play first course',()=>{level=courses[0];attempt=0;start()},true],['Level editor',()=>openEditor()]])}
-function start(){attempt++;state='playing';held=false;accumulator=0;camera=0;time=0;particles=[];respawnDelay=0;nextAutoCheckpointAt=3.5;runPractice=practiceSelected;player={x:140,y:FLOOR-SIZE,vy:0,mode:'cube',angle:0,ground:true,portal:null,pad:null};checkpoints=[{player:{...player},time:0}];updateCheckpointStatus();$('overlay').hidden=true;$('editor').classList.remove('active');$('hud').hidden=false;audioStart()}
+function menu(){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});state='menu';music.pause();camera=0;held=false;runPractice=false;updateCheckpointStatus();$('hud').hidden=true;$('editor').classList.remove('active');overlay('RHYTHM PLATFORMER','PULSE VECTOR','Find your rhythm. Six original courses, from beginner to advanced.',[['▶ Play first course',()=>{level=courses[0];attempt=0;start()},true],['Level editor',()=>openEditor()],['Community',showCommunity]])}
+function start(){if(document.fullscreenEnabled&&!document.fullscreenElement&&navigator.userActivation?.isActive)document.documentElement.requestFullscreen?.().catch(()=>{});attempt++;state='playing';held=false;accumulator=0;camera=0;time=0;particles=[];respawnDelay=0;nextAutoCheckpointAt=3.5;runPractice=practiceSelected;player={x:140,y:FLOOR-SIZE,vy:0,mode:'cube',angle:0,ground:true,portal:null,pad:null};checkpoints=[{player:{...player},time:0}];updateCheckpointStatus();$('overlay').hidden=true;$('editor').classList.remove('active');$('hud').hidden=false;audioStart()}
 function end(win){if(state!=='playing')return;if(runPractice&&!win){checkpointRestart();return}if(runPractice&&win){practiceClears[level.id]=true;persist('pv-practice-clears',practiceClears);renderCards()}state=win?'won':'dead';music.pause();held=false;if(win){player.x=level.length;saveBest()}else saveBest();for(let n=0;n<40;n++)particles.push({x:player.x+16,y:player.y+16,vx:(Math.random()-.5)*500,vy:(Math.random()-.5)*500,life:1});const progress=Math.min(100,Math.floor(player.x/level.length*100));let next=courses[courses.indexOf(level)+1];let buttons=[['↻ Retry',start,true],['Courses',menu]];if(win&&courses.includes(level)&&next)buttons.unshift(['Next course →',()=>{level=next;attempt=0;start()},true]);if(editLevel&&level.id===editLevel.id)buttons.push(['Back to editor',()=>openEditor(editLevel)]);overlay(win?(runPractice?'PRACTICE COMPLETE':'COURSE COMPLETE'):level.name.toUpperCase(),win?'CLEAR!':progress+'%',win?(runPractice?'Practice cleared':'Course cleared')+' in '+attempt+' attempt'+(attempt===1?'':'s')+'.':'Attempt '+attempt+' · Best '+(best[level.id]||0)+'%',buttons)}
 function pause(){if(state==='playing'){state='paused';held=false;music.pause();overlay(level.name.toUpperCase(),'PAUSED','Take a breath.',[['Resume',()=>{state='playing';$('overlay').hidden=true;audioStart(false)},true],['Restart',start],['Courses',menu]])}else if(state==='paused'){state='playing';$('overlay').hidden=true;audioStart(false)}}
-$('pause').onclick=pause;$('play').onclick=start;$('openEditor').onclick=()=>openEditor();
+$('pause').onclick=pause;$('play').onclick=start;$('openEditor').onclick=()=>openEditor();$('openCommunity').onclick=showCommunity;
 function down(){if(state==='playing'&&respawnDelay===0){held=true;if(player.mode==='cube'&&player.ground){player.vy=-650;player.ground=false}}}
 function up(){held=false}
-window.addEventListener('keydown',e=>{if($('garage').open||e.target.matches('input,select,textarea'))return;if(['Space','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat){if(state==='dead'||state==='won')start();else down()}}if(e.code==='KeyR'&&['playing','paused','dead','won'].includes(state))start();if(e.code==='KeyC')addCheckpoint(true);if(e.code==='KeyX')removeCheckpoint();if(e.code==='Escape'&&!$('garage').open)pause()});window.addEventListener('keyup',e=>{if(['Space','ArrowUp'].includes(e.code))up()});window.addEventListener('blur',()=>{up();if(state==='playing')pause()});canvas.addEventListener('pointerdown',e=>{e.preventDefault();if(state==='editing'){place(e);return}canvas.setPointerCapture(e.pointerId);down()});canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
-const touchControl=$('touchControl');
-touchControl.addEventListener('pointerdown',e=>{e.preventDefault();touchControl.setPointerCapture(e.pointerId);down()});
-touchControl.addEventListener('pointerup',up);
-touchControl.addEventListener('pointercancel',up);
-touchControl.addEventListener('lostpointercapture',up);
-canvas.addEventListener('lostpointercapture',up);
+window.addEventListener('keydown',e=>{if($('garage').open||e.target.matches('input,select,textarea'))return;if(['Space','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat){if(state==='dead'||state==='won')start();else down()}}if(e.code==='KeyR'&&['playing','paused','dead','won'].includes(state))start();if(e.code==='KeyC')addCheckpoint(true);if(e.code==='KeyX')removeCheckpoint();if(e.code==='Escape'&&!$('garage').open)pause()});window.addEventListener('keyup',e=>{if(['Space','ArrowUp'].includes(e.code))up()});window.addEventListener('blur',()=>{up();if(state==='playing')pause()});const gameStage=$('gameStage');
+canvas.addEventListener('pointerdown',e=>{if(state==='editing'){e.preventDefault();place(e)}});
+gameStage.addEventListener('pointerdown',e=>{
+ if(state!=='playing'||e.target.closest('button,input,select'))return;
+ e.preventDefault();gameStage.setPointerCapture?.(e.pointerId);down()
+});
+gameStage.addEventListener('pointerup',up);gameStage.addEventListener('pointercancel',up);gameStage.addEventListener('lostpointercapture',up);
+window.addEventListener('pointerup',up);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')pause()});
 function overlap(a,o,pad=0){return a.x+SIZE-pad>o.x&&a.x+pad<o.x+o.w&&a.y+SIZE-pad>o.y&&a.y+pad<o.y+o.h}
 function tick(dt){
@@ -259,7 +301,7 @@ function tick(dt){
   if(o.type==='block'&&p.mode==='cube'&&p.vy>=0&&previousY+SIZE<=o.y+3&&p.y+SIZE>=o.y&&p.x+SIZE-3>o.x&&p.x+3<o.x+o.w){p.y=o.y-SIZE;p.vy=0;p.ground=true;continue}
   const hit=o.type==='spike'?overlap(p,{x:o.x+9,y:o.y+13,w:o.w-18,h:o.h-13},4):overlap(p,o,3);if(hit){end(false);return}
  }
- if(p.mode!=='cube'&&(p.y<CEIL||p.y+SIZE>FLOOR)){if(p.mode==='ship'){p.y=Math.max(CEIL,Math.min(FLOOR-SIZE,p.y));p.vy=0}else{end(false);return}}
+ if(p.mode!=='cube'&&(p.y<CEIL||p.y+SIZE>FLOOR)){end(false);return}
  if(p.y<CEIL-60){end(false);return}
  camera=Math.max(0,p.x-190);if(p.x>=level.length){end(true);return}
  if(runPractice&&time>=nextAutoCheckpointAt)addCheckpoint();
@@ -324,13 +366,81 @@ function draw(){let l=state==='editing'?editLevel:level, cam=state==='editing'?e
  if(state==='playing'||state==='paused'||state==='won')drawPlayer(player,c);else if(state==='menu')drawPlayer({x:190,y:FLOOR-SIZE,angle:0,mode:'cube'},c);
 }
 function frame(now){if(document.body.dataset.state!==state)document.body.dataset.state=state;let dt=Math.min(.05,(now-last)/1000);last=now;if(state==='playing'){accumulator+=dt;while(accumulator>=1/120&&state==='playing'){tick(1/120);accumulator-=1/120}}if(state!=='paused'){particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}}draw();requestAnimationFrame(frame)}
-function openEditor(existing){state='editing';music.pause();held=false;particles=[];runPractice=false;updateCheckpointStatus();editLevel=existing?JSON.parse(JSON.stringify(existing)):{id:'custom-'+Date.now(),name:'My course',difficulty:'Custom',kind:'mixed',speed:350,length:8160,color:'#83fbe3',objects:[]};editX=0;$('customName').value=editLevel.name;$('scroll').max=editLevel.length-W;$('scroll').value=0;$('overlay').hidden=true;$('hud').hidden=true;$('editor').classList.add('active')}
+function openEditor(existing){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});state='editing';music.pause();held=false;particles=[];runPractice=false;updateCheckpointStatus();editLevel=existing?JSON.parse(JSON.stringify(existing)):{id:'custom-'+Date.now(),name:'My course',difficulty:'Custom',kind:'mixed',speed:350,length:8160,color:'#83fbe3',objects:[]};editX=0;$('customName').value=editLevel.name;$('customSpeed').value=editLevel.speed;$('creatorName').value=load('pv-creator','');$('publishStatus').textContent='';$('scroll').max=editLevel.length-W;$('scroll').value=0;$('overlay').hidden=true;$('hud').hidden=true;$('editor').classList.add('active')}
 const toolsList=['spike','block','pad','cube','ship','wave','erase'];toolsList.forEach(t=>{let b=document.createElement('button');b.textContent=t[0].toUpperCase()+t.slice(1);if(t===tool)b.classList.add('selected');b.onclick=()=>{tool=t;for(let el of $('tools').children)el.classList.toggle('selected',el===b)};$('tools').append(b)});
-function place(e){const rect=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)*W/rect.width/40+editX/40)*40,y=FLOOR-Math.ceil((FLOOR-(e.clientY-rect.top)*H/rect.height)/40)*40;if(x<200||x>=editLevel.length-40)return;if(tool==='erase'){editLevel.objects=editLevel.objects.filter(o=>!(x>=o.x-20&&x<o.x+o.w&&y>=o.y-40&&y<o.y+o.h));return}let oy=Math.max(CEIL,Math.min(FLOOR-40,y));const portal=['ship','cube','wave'].includes(tool);let o={type:tool,x,y:portal?CEIL:tool==='pad'?FLOOR-9:oy,w:40,h:portal?FLOOR-CEIL:tool==='pad'?9:40};editLevel.objects=editLevel.objects.filter(a=>!(a.x===o.x&&a.y===o.y));editLevel.objects.push(o);editLevel.objects.sort((a,b)=>a.x-b.x)}
-$('scroll').oninput=e=>editX=Number(e.target.value);$('extend').onclick=()=>{editLevel.length+=960;$('scroll').max=editLevel.length-W};
-function nameEdit(){editLevel.name=$('customName').value.trim()||'My course'}
+function place(e){const rect=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)*W/rect.width/40+editX/40)*40,y=FLOOR-Math.ceil((FLOOR-(e.clientY-rect.top)*H/rect.height)/40)*40;if(x<200||x>=editLevel.length-40||editLevel.objects.length>=1500&&tool!=='erase')return;if(tool==='erase'){editLevel.objects=editLevel.objects.filter(o=>!(x>=o.x-20&&x<o.x+o.w&&y>=o.y-40&&y<o.y+o.h));return}let oy=Math.max(CEIL,Math.min(FLOOR-40,y));const portal=['ship','cube','wave'].includes(tool);let o={type:tool,x,y:portal?CEIL:tool==='pad'?FLOOR-9:oy,w:40,h:portal?FLOOR-CEIL:tool==='pad'?9:40};editLevel.objects=editLevel.objects.filter(a=>!(a.x===o.x&&a.y===o.y));editLevel.objects.push(o);editLevel.objects.sort((a,b)=>a.x-b.x)}
+$('scroll').oninput=e=>editX=Number(e.target.value);$('extend').onclick=()=>{editLevel.length=Math.min(100000,editLevel.length+960);$('scroll').max=editLevel.length-W};
+function nameEdit(){editLevel.name=$('customName').value.trim()||'My course';editLevel.speed=Math.max(250,Math.min(650,Math.round(Number($('customSpeed').value)||350)))}
 $('saveLevel').onclick=()=>{nameEdit();customs=customs.filter(l=>l.id!==editLevel.id);customs.push(JSON.parse(JSON.stringify(editLevel)));persist('pv-customs',customs);renderCards();$('saveLevel').textContent='Saved ✓';setTimeout(()=>$('saveLevel').textContent='Save',1200)};
 $('testLevel').onclick=()=>{nameEdit();level=JSON.parse(JSON.stringify(editLevel));attempt=0;start()};$('exitEditor').onclick=menu;
+
+const COMMUNITY_API='https://pulse-vector-community-kayden.smilingether32.chatgpt.site';
+let communityOffset=0, communityRequest=0, publishRetry=null;
+async function communityFetch(path,options){
+ const response=await fetch(COMMUNITY_API+path,options);
+ const payload=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error(payload.error||'Community service could not be reached.');
+ return payload
+}
+function showCommunity(){
+ if(state!=='menu')menu();
+ $('community').scrollIntoView({behavior:'smooth',block:'start'});loadCommunity()
+}
+function shareUrl(id){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('level',id);return url.href}
+async function shareLevel(id,button){
+ const url=shareUrl(id);
+ try{if(navigator.share){await navigator.share({title:'Pulse Vector community level',url});return}await navigator.clipboard.writeText(url);button.textContent='Copied ✓';setTimeout(()=>button.textContent='Share',1600)}
+ catch{if(navigator.clipboard){try{await navigator.clipboard.writeText(url);button.textContent='Copied ✓';return}catch{}}window.prompt('Copy level link',url)}
+}
+async function playOnline(id,button){
+ if(button){button.disabled=true;button.textContent='Loading…'}
+ try{const result=await communityFetch('/levels/'+encodeURIComponent(id));level=result.level;attempt=0;start();communityFetch('/levels/'+encodeURIComponent(id)+'/play',{method:'POST'}).catch(()=>{})}
+ catch(error){$('communityStatus').textContent=error.message}
+ finally{if(button){button.disabled=false;button.textContent='Play'}}
+}
+function communityCard(item){
+ const card=document.createElement('article');card.className='online-card';
+ const info=document.createElement('div');info.className='online-info';const title=document.createElement('strong'),detail=document.createElement('small');
+ title.textContent=item.name;detail.textContent='By '+item.author+' · '+item.plays+' plays';info.append(title,detail);
+ const play=document.createElement('button');play.className='primary';play.textContent='Play';play.onclick=()=>playOnline(item.id,play);
+ const share=document.createElement('button');share.textContent='Share';share.onclick=()=>shareLevel(item.id,share);
+ card.append(info,play,share);return card
+}
+async function loadCommunity(append=false){
+ const request=++communityRequest;if(!append){communityOffset=0;$('communityList').replaceChildren()}
+ $('communityMore').hidden=true;$('communityStatus').textContent='Loading community levels…';
+ try{
+  const query=new URLSearchParams({q:$('searchLevels').value.trim(),sort:$('communitySort').value,offset:String(communityOffset)});
+  const result=await communityFetch('/levels?'+query);if(request!==communityRequest)return;
+  for(const item of result.levels)$('communityList').append(communityCard(item));
+  communityOffset+=result.levels.length;$('communityMore').hidden=!result.hasMore;
+  $('communityStatus').textContent=communityOffset?'':'No levels found. Create and publish the first one!'
+ }catch(error){if(request===communityRequest)$('communityStatus').textContent=error.message+' Try searching again.'}
+}
+$('communitySearch').onsubmit=e=>{e.preventDefault();loadCommunity()};$('communitySort').onchange=()=>loadCommunity();$('communityMore').onclick=()=>loadCommunity(true);
+$('communityCreate').onclick=()=>{openEditor();$('editor').scrollIntoView({behavior:'smooth',block:'center'})};
+$('publishLevel').onclick=async()=>{
+ nameEdit();if(!editLevel.objects.length){$('publishStatus').textContent='Add at least one object before publishing.';return}
+ const author=$('creatorName').value.trim()||'Anonymous';persist('pv-creator',author);
+ const snapshot=JSON.stringify({level:editLevel,author});
+ if(!publishRetry||publishRetry.snapshot!==snapshot)publishRetry={id:crypto.randomUUID(),snapshot};
+ const button=$('publishLevel');button.disabled=true;$('publishStatus').textContent='Publishing…';
+ try{
+  const data=await communityFetch('/levels',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...JSON.parse(snapshot),id:publishRetry.id})});
+  $('publishStatus').replaceChildren(document.createTextNode('Published! '));
+  const link=document.createElement('a');link.href=shareUrl(data.id);link.textContent='Play / share level';$('publishStatus').append(link);
+  publishRetry=null;await loadCommunity()
+ }catch(error){$('publishStatus').textContent=error.message}
+ finally{button.disabled=false}
+};
+loadCommunity();
+const sharedLevel=new URLSearchParams(location.search).get('level');
+if(sharedLevel&&/^[a-f0-9-]{36}$/i.test(sharedLevel)){
+ $('communityStatus').textContent='Loading shared level…';
+ communityFetch('/levels/'+sharedLevel).then(result=>{
+  level=result.level;attempt=0;overlay('COMMUNITY LEVEL',level.name,'Created by '+result.author,[['Play level',()=>{start();communityFetch('/levels/'+sharedLevel+'/play',{method:'POST'}).catch(()=>{})},true],['Browse community',showCommunity]])
+ }).catch(error=>{$('communityStatus').textContent=error.message})
+}
 requestAnimationFrame(frame);
 </script>
 </body>
