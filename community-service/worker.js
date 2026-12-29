@@ -1,5 +1,5 @@
 const origin = 'https://hihihi909.github.io';
-const allowed = new Set(['spike','block','pad','cube','ship','wave']);
+const allowed = new Set(['spike','spike-down','block','pad','orb','saw','cube','ship','wave','gravity-up','gravity-down']);
 const idPattern = /^[a-f0-9-]{36}$/i;
 const headers = {'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Cache-Control':'no-store'};
 const json = (value,status=200)=>new Response(JSON.stringify(value),{status,headers});
@@ -55,3 +55,4 @@ export default {
   }catch(error){console.error(error);return json({error:'Community service is temporarily unavailable.'},503);}
  }
 };
+
