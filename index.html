@@ -147,9 +147,12 @@ body[data-state="playing"] #practiceStatus:not([hidden])~#tapHint{display:none}
 #publishStatus{overflow-wrap:anywhere}
 #communityMore{margin-top:12px}
 @media(max-width:700px){.community{padding:14px}.community-list{grid-template-columns:1fr}.community h2{font-size:22px}.online-card{padding:10px}.community-head{align-items:flex-start}.community-head button{padding:8px 10px;font-size:13px}}
+
+#updateNotice{position:fixed;z-index:100;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:20px;background:#102d3e;color:#c5fff1;border:1px solid #83fbe350;box-shadow:0 8px 28px #0006;font-size:13px;font-weight:650;text-align:center;max-width:calc(100% - 30px);pointer-events:none}
+#updateNotice[hidden]{display:none}
 </style>
 </head>
-<body data-state="menu">
+<body data-state="menu"><div id="updateNotice" role="status" aria-live="polite" hidden></div>
 <header><div class="brand">PULSE<span>VECTOR</span></div><div class="header-actions"><button id="garageBtn">Customize</button><button id="sound">♫ Sound on</button></div></header>
 <main>
 <section class="stage" id="gameStage"><canvas id="canvas" width="960" height="540" aria-label="Pulse Vector game"></canvas><button id="touchControl" aria-label="Jump or hold to fly">TAP / HOLD<small>Jump · Fly · Wave</small></button><div class="hud" id="hud" hidden><small id="mode">CUBE</small><div class="track"><div class="fill" id="fill"></div></div><small id="percent">0%</small><button class="practice-control" id="checkpointAdd" title="Add checkpoint (C)" aria-label="Add checkpoint" hidden>+</button><button class="practice-control" id="checkpointRemove" title="Remove checkpoint (X)" aria-label="Remove checkpoint" hidden>−</button><button id="pause" aria-label="Pause">Ⅱ</button></div><div id="practiceStatus" hidden></div><div id="tapHint">Tap anywhere · Hold to fly or climb</div><div class="overlay" id="overlay"><div class="hero"><div class="eyebrow" id="tag">RHYTHM PLATFORMER</div><h1 id="title">PULSE<br>VECTOR</h1><p class="sub" id="desc">Find your rhythm. Jump, fly and weave through six original neon courses.</p><div class="actions" id="actions"><button class="primary" id="play">▶ Play</button><button id="openEditor">Level editor</button><button id="openCommunity">Community</button></div></div></div></section>
@@ -365,7 +368,7 @@ function draw(){let l=state==='editing'?editLevel:level, cam=state==='editing'?e
  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color||c;ctx.fillRect(p.x-camera,p.y,5,5)}ctx.globalAlpha=1;
  if(state==='playing'||state==='paused'||state==='won')drawPlayer(player,c);else if(state==='menu')drawPlayer({x:190,y:FLOOR-SIZE,angle:0,mode:'cube'},c);
 }
-function frame(now){if(document.body.dataset.state!==state)document.body.dataset.state=state;let dt=Math.min(.05,(now-last)/1000);last=now;if(state==='playing'){accumulator+=dt;while(accumulator>=1/120&&state==='playing'){tick(1/120);accumulator-=1/120}}if(state!=='paused'){particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}}draw();requestAnimationFrame(frame)}
+function frame(now){if(document.body.dataset.state!==state){document.body.dataset.state=state;applyPendingUpdate()}let dt=Math.min(.05,(now-last)/1000);last=now;if(state==='playing'){accumulator+=dt;while(accumulator>=1/120&&state==='playing'){tick(1/120);accumulator-=1/120}}if(state!=='paused'){particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}}draw();requestAnimationFrame(frame)}
 function openEditor(existing){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});state='editing';music.pause();held=false;particles=[];runPractice=false;updateCheckpointStatus();editLevel=existing?JSON.parse(JSON.stringify(existing)):{id:'custom-'+Date.now(),name:'My course',difficulty:'Custom',kind:'mixed',speed:350,length:8160,color:'#83fbe3',objects:[]};editX=0;$('customName').value=editLevel.name;$('customSpeed').value=editLevel.speed;$('creatorName').value=load('pv-creator','');$('publishStatus').textContent='';$('scroll').max=editLevel.length-W;$('scroll').value=0;$('overlay').hidden=true;$('hud').hidden=true;$('editor').classList.add('active')}
 const toolsList=['spike','block','pad','cube','ship','wave','erase'];toolsList.forEach(t=>{let b=document.createElement('button');b.textContent=t[0].toUpperCase()+t.slice(1);if(t===tool)b.classList.add('selected');b.onclick=()=>{tool=t;for(let el of $('tools').children)el.classList.toggle('selected',el===b)};$('tools').append(b)});
 function place(e){const rect=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)*W/rect.width/40+editX/40)*40,y=FLOOR-Math.ceil((FLOOR-(e.clientY-rect.top)*H/rect.height)/40)*40;if(x<200||x>=editLevel.length-40||editLevel.objects.length>=1500&&tool!=='erase')return;if(tool==='erase'){editLevel.objects=editLevel.objects.filter(o=>!(x>=o.x-20&&x<o.x+o.w&&y>=o.y-40&&y<o.y+o.h));return}let oy=Math.max(CEIL,Math.min(FLOOR-40,y));const portal=['ship','cube','wave'].includes(tool);let o={type:tool,x,y:portal?CEIL:tool==='pad'?FLOOR-9:oy,w:40,h:portal?FLOOR-CEIL:tool==='pad'?9:40};editLevel.objects=editLevel.objects.filter(a=>!(a.x===o.x&&a.y===o.y));editLevel.objects.push(o);editLevel.objects.sort((a,b)=>a.x-b.x)}
@@ -441,6 +444,67 @@ if(sharedLevel&&/^[a-f0-9-]{36}$/i.test(sharedLevel)){
   level=result.level;attempt=0;overlay('COMMUNITY LEVEL',level.name,'Created by '+result.author,[['Play level',()=>{start();communityFetch('/levels/'+sharedLevel+'/play',{method:'POST'}).catch(()=>{})},true],['Browse community',showCommunity]])
  }).catch(error=>{$('communityStatus').textContent=error.message})
 }
+
+// The Pages workflow stamps these values when it builds a release.
+const runningVersion='__PULSE_BUILD_ID__';
+const runningSequence=Number('__PULSE_BUILD_SEQUENCE__');
+const releasePattern=/^[a-f0-9]{40}$/i;
+let pendingRelease=null;
+let checkingRelease=false;
+let updatingRelease=false;
+
+function safeToUpdate(){
+ if($('garage').open||$('publishLevel').disabled)return false;
+ if(state==='menu')return true;
+ return (state==='dead'||state==='won')&&(!editLevel||editLevel.id!==level.id)
+}
+
+function applyPendingUpdate(){
+ if(!pendingRelease||updatingRelease)return;
+ const notice=$('updateNotice');
+ notice.hidden=false;
+ if(!safeToUpdate()){
+  notice.textContent='New update ready · applies when you finish';
+  return
+ }
+ // Guard against a stale CDN response serving an old HTML document after a reload.
+ let lastAttempt=0;
+ try{lastAttempt=Number(sessionStorage.getItem('pv-update-'+pendingRelease.version))||0}catch{}
+ if(Date.now()-lastAttempt<10000){
+  notice.textContent='Installing the new version…';
+  return
+ }
+ updatingRelease=true;
+ notice.textContent='Updating Pulse Vector…';
+ try{sessionStorage.setItem('pv-update-'+pendingRelease.version,String(Date.now()))}catch{}
+ const nextUrl=new URL(location.href);
+ nextUrl.searchParams.set('pv_release',pendingRelease.version.slice(0,12));
+ nextUrl.searchParams.set('pv_update',String(Date.now()));
+ location.replace(nextUrl.href)
+}
+
+async function checkForUpdate(){
+ if(!releasePattern.test(runningVersion)||!Number.isSafeInteger(runningSequence)||runningSequence<1||checkingRelease||updatingRelease)return;
+ checkingRelease=true;
+ try{
+  const url=new URL('version.json',location.href);
+  url.searchParams.set('check',String(Date.now()));
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)return;
+  const latest=await response.json();
+  if(releasePattern.test(latest.version||'')&&Number.isSafeInteger(latest.sequence)&&latest.sequence>runningSequence&&latest.version!==runningVersion){
+   if(!pendingRelease||latest.sequence>=pendingRelease.sequence)pendingRelease=latest
+  }
+ }catch{/* Transient offline or deployment errors are retried at the next check. */}
+ finally{checkingRelease=false;applyPendingUpdate()}
+}
+
+$('garage').addEventListener('close',applyPendingUpdate);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForUpdate()});
+window.addEventListener('focus',checkForUpdate);
+window.addEventListener('online',checkForUpdate);
+setInterval(checkForUpdate,15000);
+checkForUpdate();
 requestAnimationFrame(frame);
 </script>
 </body>
