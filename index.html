@@ -284,7 +284,7 @@ const W=960,H=540,FLOOR=440,CEIL=70,SIZE=32,BPM=140,BEAT=60/BPM,JUMP=665,GRAVITY
 const themes=['#85fbe3','#77b9ff','#c1a2ff','#ffcd74','#ffa0c0','#ff766d','#91f576','#55e2ff','#ca8cff','#ff9c60','#f265b3','#ffec8a'];
 const specs=[
  ['First Light','Beginner','cube',1,360,24],
- ['Glass Circuit','Easy','cube',2,405,32],
+ ['Glass Circuit','Easy','mixed',2,405,32],
  ['Skyline Drift','Intermediate','ship',3,445,38],
  ['Prism Shift','Upper intermediate','wave',4,485,42],
  ['Voltage Run','Hard','mixed',5,530,48],
@@ -317,7 +317,10 @@ function makeLevel(spec,i){
   }
  };
  const advancedModes=['cube','ship','wave','cube','wave','ship','cube','wave'];
- const modeAt=b=>kind==='cube'?'cube':kind==='ship'?(b<5?'cube':'ship'):kind==='wave'?(b<5?'cube':'wave'):rank>=7?advancedModes[Math.min(advancedModes.length-1,Math.floor(b/(bars/advancedModes.length)))]:['cube','ship','wave','cube'][Math.min(3,Math.floor(b/(bars/4)))];
+ const modeAt=b=>{
+  if(rank===2){if(b<7)return 'cube';if(b<13)return 'ship';if(b<20)return 'cube';if(b<26)return 'wave';return 'cube'}
+  return kind==='cube'?'cube':kind==='ship'?(b<5?'cube':'ship'):kind==='wave'?(b<5?'cube':'wave'):rank>=7?advancedModes[Math.min(advancedModes.length-1,Math.floor(b/(bars/advancedModes.length)))]:['cube','ship','wave','cube'][Math.min(3,Math.floor(b/(bars/4)))]
+ };
  let invertedUntil=-1;
  for(let b=0;b<bars;b++){
   const x=140+Math.ceil(530/beat)*beat+b*4*beat;
