@@ -371,14 +371,14 @@ function makeLevel(spec,i){
  const staircase=(x,inverted=false)=>{
   const rise=rank<=2?26:rank<=5?32:36;
   const width=beat*.60,heights=[rise,rise*2,rise*3,rise*2,Math.round(rise*.65)];
-  heights.forEach((h,n)=>{put('block',x+n*width,inverted?CEIL:FLOOR-h,width,h);objects.at(-1).stair=true})
+  heights.forEach((h,n)=>{put('block',x+n*width,inverted?CEIL:FLOOR-h,width,h);Object.assign(objects.at(-1),{stair:true,revealStart:x,revealIndex:n})})
  };
  const raisedStairs=x=>{
   const width=beat*.83,rise=rank<=2?33:rank<=5?37:40;
   const heights=[rise,rise*2,rise*3,rise*4,rise*4,rise*3,rise*2,rise];
   heights.forEach((h,n)=>{
    const suspended=n===3||n===4;
-   put('block',x+n*width,FLOOR-h,width,suspended?28:h);objects.at(-1).stair=true;
+   put('block',x+n*width,FLOOR-h,width,suspended?28:h);Object.assign(objects.at(-1),{stair:true,revealStart:x,revealIndex:n});
    if(suspended)spike(x+n*width+width*.25,rank>=6?2:1)
   })
  };
@@ -429,7 +429,7 @@ function makeLevel(spec,i){
   }
  }
  objects.sort((a,b)=>a.x-b.x);
- return {id:'course-v3-'+i,name,difficulty,kind:'mixed',speed,length,color:themes[i],focus,sectionCount:sections.length,objects};
+ return {id:'course-v3-'+i,name,difficulty,kind:'mixed',speed,length,color:themes[i],focus,sectionCount:sections.length,stairRevealLead:Math.max(.66,1.13-(rank-1)*.043),objects};
 }
 const courses=specs.map(makeLevel);
 function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
@@ -779,6 +779,23 @@ $('closeGarage').onclick=()=>{saveAvatarSettings();$('garage').close()};$('saveA
 document.querySelectorAll('[data-form]').forEach(button=>button.onclick=()=>showForm(button.dataset.form));
 for(const id of ['primaryColor','accentColor','trailColor','avatarDesign','trailEnabled'])$(id).addEventListener('input',saveAvatarSettings);
 $('resetAvatar').onclick=()=>{avatars[activeForm]={...defaults[activeForm]};persist('pv-avatars',avatars);showForm(activeForm)};
+function stairRevealProgress(o,playerX,course){
+ if(!o.stair||!Number.isFinite(o.revealStart))return 1;
+ const lead=course.stairRevealLead??1.05;
+ const elapsed=(playerX-o.revealStart)/course.speed+lead-(o.revealIndex||0)*.055;
+ return Math.max(0,Math.min(1,elapsed/.24))
+}
+function drawStair(o,x,color,progress){
+ if(progress<=0)return;
+ if(progress>=1){drawObject(o,x,color);return}
+ const eased=1-Math.pow(1-progress,3);
+ const anchor=o.y===CEIL?o.y:o.y+o.h===FLOOR?FLOOR:o.y+o.h/2;
+ ctx.save();ctx.translate(0,anchor);ctx.scale(1,eased);ctx.translate(0,-anchor);
+ drawObject(o,x,color);ctx.restore();
+ const edge=anchor+(o.y-anchor)*eased;
+ ctx.save();ctx.globalAlpha=(1-progress)*.8;ctx.fillStyle='#eaffff';ctx.shadowColor=color;ctx.shadowBlur=22;
+ ctx.fillRect(x,edge,Math.max(0,o.w),3);ctx.restore()
+}
 function draw(){let l=state==='editing'?editLevel:level, cam=state==='editing'?editX:camera,c=l.color;
  let gradient=ctx.createLinearGradient(0,0,0,H);gradient.addColorStop(0,'#101b3a');gradient.addColorStop(.55,'#203c55');gradient.addColorStop(1,'#152a46');ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);
  const beatClock=state==='menu'?visualClock:time;const pulse=(1-(beatClock%BEAT)/BEAT)*(controlSettings.effects==='high'?.17:.08);ctx.fillStyle=c+Math.round(pulse*255).toString(16).padStart(2,'0');ctx.fillRect(0,0,W,H);
@@ -786,7 +803,11 @@ function draw(){let l=state==='editing'?editLevel:level, cam=state==='editing'?e
  for(let i=0;i<10;i++){let x=((i*180-cam*.16)%1800+1800)%1800-100,y=110+((i*73)%180);ctx.strokeStyle=c+'42';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-50);ctx.lineTo(x+70,y);ctx.lineTo(x,y+50);ctx.lineTo(x-70,y);ctx.closePath();ctx.stroke()}
  ctx.fillStyle='#0d172a';ctx.fillRect(0,FLOOR,W,H-FLOOR);ctx.strokeStyle=c;ctx.shadowColor=c;ctx.shadowBlur=14;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,FLOOR);ctx.lineTo(W,FLOOR);ctx.stroke();ctx.shadowBlur=0;if(state==='playing'&&player.gravity===-1){ctx.fillStyle='#0d172a';ctx.fillRect(0,0,W,CEIL);ctx.strokeStyle=c;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,CEIL);ctx.lineTo(W,CEIL);ctx.stroke()}ctx.strokeStyle=c+'30';for(let x=-(cam%48);x<W;x+=48){ctx.beginPath();ctx.moveTo(x,FLOOR);ctx.lineTo(x+45,H);ctx.stroke()}
  if(state==='editing'){ctx.strokeStyle='#ffffff28';for(let x=-(cam%40);x<W;x+=40){ctx.beginPath();ctx.moveTo(x,CEIL);ctx.lineTo(x,FLOOR);ctx.stroke()}for(let y=FLOOR;y>=CEIL;y-=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}
- for(const o of l.objects)if(o.x+o.w>=cam&&o.x<cam+W)drawObject(o,o.x-cam,c);
+ for(const o of l.objects){
+  if(o.x+o.w<cam||o.x>cam+W)continue;
+  if(o.stair&&player&&['playing','paused','won','dead'].includes(state))drawStair(o,o.x-cam,c,stairRevealProgress(o,player.x,l));
+  else drawObject(o,o.x-cam,c)
+ }
  if(state==='playing'&&player.mode==='cube'){
   const orb=nearbyOrb(player);if(orb){ctx.strokeStyle='#fff1b0';ctx.lineWidth=2;ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(orb.x-cam+orb.w/2,orb.y+orb.h/2,25+Math.sin(time*10)*3,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
  }
