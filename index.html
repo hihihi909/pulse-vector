@@ -305,12 +305,19 @@ body[data-state="playing"][data-control="button"] #touchControl small{font-size:
 }
 @keyframes rotateNudge{0%,20%{transform:rotate(0deg)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0deg)}}
 @media(prefers-reduced-motion:reduce){#rotateGate .rotate-art{animation:none}}
+
+#glitchIndicator{position:absolute;z-index:2;top:clamp(62px,15vh,95px);left:50%;transform:translateX(-50%);padding:9px 18px;border:1px solid #f977ff87;border-radius:12px;color:#ffd9ff;background:#291343e8;box-shadow:0 0 22px #db65ff75;font-weight:850;font-size:clamp(11px,2vw,17px);letter-spacing:.06em;white-space:nowrap;pointer-events:none}
+#glitchIndicator[hidden]{display:none}
+#glitchIndicator[data-phase="warning"]{color:#fff2a9;border-color:#ffe17c;background:#302346e8;box-shadow:0 0 18px #ffe17c70}
+#glitchIndicator[data-phase="active"]{animation:glitchPulse .8s ease-in-out infinite alternate}
+@keyframes glitchPulse{from{box-shadow:0 0 12px #db65ff50}to{box-shadow:0 0 28px #db65ffa0}}
+@media(prefers-reduced-motion:reduce){#glitchIndicator[data-phase="active"]{animation:none}}
 </style>
 </head>
 <body data-state="menu" data-control="anywhere"><div id="rotateGate"><div class="rotate-art" aria-hidden="true">▯</div><h2>Rotate to landscape</h2><p>Pulse Vector plays horizontally. Turn your device sideways to enter the game.</p><button class="primary" id="rotateTry">Enter landscape</button></div><div id="updateNotice" role="status" aria-live="polite" hidden></div>
 <header><button id="homeBtn" aria-label="Back to main menu">‹ Home</button><div class="brand">PULSE<span>VECTOR</span></div><div class="header-actions"><button id="garageBtn">Customize</button><button id="sound">♫ Sound on</button></div></header>
 <main>
-<section class="stage" id="gameStage"><canvas id="canvas" width="960" height="540" aria-label="Pulse Vector game"></canvas><button id="touchControl" aria-label="Jump or hold to fly">TAP / HOLD<small>Jump · Fly · Wave</small></button><div class="hud" id="hud" hidden><small id="mode">CUBE</small><div class="track"><div class="fill" id="fill"></div></div><small id="percent">0%</small><button class="practice-control" id="checkpointAdd" title="Add checkpoint (C)" aria-label="Add checkpoint" hidden>+</button><button class="practice-control" id="checkpointRemove" title="Remove checkpoint (X)" aria-label="Remove checkpoint" hidden>−</button><button id="pause" aria-label="Pause">Ⅱ</button></div><div id="practiceStatus" hidden></div><div id="formBurst" aria-hidden="true"></div><div id="tapHint">Tap to jump · Tap a glowing orb · Hold to fly</div><div class="overlay" id="overlay"><div class="hero"><div class="eyebrow" id="tag">RHYTHM PLATFORMER</div><h1 id="title">PULSE<br>VECTOR</h1><p class="sub" id="desc">Find your rhythm. Twelve original courses, with new challenges to unlock.</p><div class="actions" id="actions"><button class="primary" id="play">▶ Play</button><button id="openSettings">Settings</button><button id="openCredits">Credits</button><button id="openCustomize">Customize</button><button id="openEditor">Level editor</button><button id="openCommunity">Community</button></div></div></div></section>
+<section class="stage" id="gameStage"><canvas id="canvas" width="960" height="540" aria-label="Pulse Vector game"></canvas><button id="touchControl" aria-label="Jump or hold to fly">TAP / HOLD<small>Jump · Fly · Wave</small></button><div class="hud" id="hud" hidden><small id="mode">CUBE</small><div class="track"><div class="fill" id="fill"></div></div><small id="percent">0%</small><button class="practice-control" id="checkpointAdd" title="Add checkpoint (C)" aria-label="Add checkpoint" hidden>+</button><button class="practice-control" id="checkpointRemove" title="Remove checkpoint (X)" aria-label="Remove checkpoint" hidden>−</button><button id="pause" aria-label="Pause">Ⅱ</button></div><div id="practiceStatus" hidden></div><div id="formBurst" aria-hidden="true"></div><div id="glitchIndicator" role="status" hidden></div><div id="tapHint">Tap to jump · Tap a glowing orb · Hold to fly</div><div class="overlay" id="overlay"><div class="hero"><div class="eyebrow" id="tag">RHYTHM PLATFORMER</div><h1 id="title">PULSE<br>VECTOR</h1><p class="sub" id="desc">Find your rhythm. Twelve original courses, with new challenges to unlock.</p><div class="actions" id="actions"><button class="primary" id="play">▶ Play</button><button id="openSettings">Settings</button><button id="openCredits">Credits</button><button id="openCustomize">Customize</button><button id="openEditor">Level editor</button><button id="openCommunity">Community</button></div></div></div></section>
 <div class="editor" id="editor"><div class="editor-row"><input id="customName" value="My course" maxlength="32"><button id="saveLevel">Save</button><button id="publishLevel">Publish online</button><button class="primary" id="testLevel">▶ Test</button><button id="exitEditor">Exit editor</button></div><div class="editor-row"><input id="creatorName" maxlength="28" placeholder="Creator name (optional)" aria-label="Creator name"><label class="muted">Speed <input type="number" id="customSpeed" min="250" max="650" step="10" value="350"></label><span id="publishStatus" role="status"></span></div><div class="editor-row" id="tools"></div><div class="editor-row"><span class="muted">Course position</span><input id="scroll" type="range" min="0" max="7200" step="40" value="0"><button id="extend">+ Length</button></div><div class="muted">Place objects by clicking the grid. Select Erase to remove them. Saved courses stay on this device.</div></div>
 <section class="campaign" id="campaign" hidden aria-label="Campaign level selector">
 <div class="selector-top"><button class="selector-back" id="campaignBack" aria-label="Back to main menu">‹ Back</button><h2>Campaign</h2><div class="mode-selector" aria-label="Course mode"><button id="normalMode" aria-pressed="true">Normal</button><button id="practiceMode" aria-pressed="false">Practice</button></div></div>
@@ -446,6 +453,48 @@ function makeLevel(spec,i){
  return {id:'course-v3-'+i,name,difficulty,kind:'mixed',speed,length,color:themes[i],focus,sectionCount:sections.length,stairRevealLead:Math.max(.66,1.13-(rank-1)*.043),objects};
 }
 const courses=specs.map(makeLevel);
+function createGlitchSchedule(course){
+ const rank=courses.findIndex(candidate=>candidate.id===course.id)+1;
+ if(!rank)return [];
+ const sections=[{x:140,type:'cube'},...course.objects.filter(o=>['cube','ship','wave'].includes(o.type)),{x:course.length,type:'end'}];
+ const options=[];
+ for(let i=0;i<sections.length-1;i++){
+  const section=sections[i],end=sections[i+1].x;
+  if(section.type!=='ship'&&section.type!=='wave')continue;
+  const walls=course.objects.filter(o=>o.type==='block'&&o.y===CEIL&&o.x>section.x+course.speed*.9&&o.x<end-course.speed*.55);
+  const openings=[];
+  for(let j=0;j<walls.length-1;j++){
+   const left=walls[j].x+walls[j].w,right=walls[j+1].x;
+   if(right-left>SIZE+22)openings.push((left+right-SIZE)/2)
+  }
+  const pairs=[];
+  for(const at of openings)for(const restore of openings){
+   const duration=(restore-at)/course.speed;
+   if(duration>=.9&&duration<=2.45&&at-section.x>course.speed*1.1&&end-restore>course.speed*.7)pairs.push({at,restore})
+  }
+  if(pairs.length)options.push(pairs[Math.floor(Math.random()*pairs.length)])
+ }
+ for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]]}
+ return options.slice(0,Math.min(options.length,1+Math.floor(rank/4))).sort((a,b)=>a.at-b.at)
+}
+function renderGlitchStatus(p){
+ const indicator=$('glitchIndicator'),phase=p?.glitchPhase||0;
+ indicator.hidden=phase===0;indicator.dataset.phase=phase===1?'warning':'active';
+ if(phase===1)indicator.textContent='⚠ GRAVITY GLITCH INCOMING';
+ if(phase===2)indicator.textContent=p.gravity===-1?'⚡ REVERSED GRAVITY · HOLD TO DIVE':'⚡ REVERSED GRAVITY · HOLD TO RISE'
+}
+function processGravityGlitch(p){
+ const next=p.glitches[p.glitchIndex];if(!next)return;
+ if(p.glitchPhase===0&&p.x>=next.at-level.speed*.48){p.glitchPhase=1;renderGlitchStatus(p)}
+ if(p.glitchPhase===1&&p.x>=next.at){
+  p.glitchOriginalGravity=p.gravity;p.gravity*=-1;p.vy=0;p.ground=false;p.glitchPhase=2;
+  actionBurst(p,'#e384ff',36);announceForm('Glitch');renderGlitchStatus(p)
+ }
+ if(p.glitchPhase===2&&p.x>=next.restore){
+  p.gravity=p.glitchOriginalGravity;p.vy=0;p.ground=false;p.glitchPhase=0;p.glitchIndex++;
+  actionBurst(p,'#83fbe3',26);announceForm('Gravity restored');renderGlitchStatus(p)
+ }
+}
 function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 let best=load('pv-best',{}), customs=load('pv-customs',[]), level=courses[0], state='menu', player, camera=0, time=0, attempt=0, held=false, muted=load('pv-muted',false), particles=[], effects=[], trailPoints=[], flash=0,last=performance.now(), editLevel=null, tool='spike', editX=0, accumulator=0;
 const music=$('music');
@@ -474,7 +523,7 @@ function updateCheckpointStatus(message){
  if(runPractice)$('practiceStatus').textContent=message||('Practice · '+checkpoints.length+' checkpoint'+(checkpoints.length===1?'':'s'));
 }
 function safeCheckpoint(){
- if(!player||respawnDelay>0)return false;
+ if(!player||respawnDelay>0||player.glitchPhase>0)return false;
  if(player.mode==='cube'&&!player.ground)return false;
  if(player.mode!=='cube'&&(player.y<CEIL+70||player.y>FLOOR-SIZE-70))return false;
  const distance=level.speed*.42;
@@ -496,7 +545,7 @@ function removeCheckpoint(){
 }
 function checkpointRestart(){
  const checkpoint=checkpoints.at(-1);
- player={...checkpoint.player};time=checkpoint.time;formBurstUntil=0;$('formBurst').classList.remove('active');nextAutoCheckpointAt=time+3.5;camera=Math.max(0,player.x-190);attempt++;held=false;particles=[];effects=[];trailPoints=[];flash=0;respawnDelay=.45;actionBurst(player,'#83fbe3',24);music.pause();
+ player={...checkpoint.player};renderGlitchStatus(player);time=checkpoint.time;formBurstUntil=0;$('formBurst').classList.remove('active');nextAutoCheckpointAt=time+3.5;camera=Math.max(0,player.x-190);attempt++;held=false;particles=[];effects=[];trailPoints=[];flash=0;respawnDelay=.45;actionBurst(player,'#83fbe3',24);music.pause();
  try{music.currentTime=time%60}catch{}
  updateCheckpointStatus('Restarting at '+Math.floor(player.x/level.length*100)+'%');
 }
@@ -596,9 +645,9 @@ function renderCards(){
 }
 renderCards();
 function overlay(tag,title,desc,buttons){$('tag').textContent=tag;$('title').textContent=title;$('desc').textContent=desc;$('actions').replaceChildren();buttons.forEach(([label,fn,primary])=>{let b=document.createElement('button');b.textContent=label;if(primary)b.className='primary';b.onclick=fn;$('actions').append(b)});$('overlay').hidden=false}
-function menu(){document.body.classList.remove('community-open');closeCampaign();state='menu';music.pause();camera=0;held=false;particles=[];effects=[];trailPoints=[];flash=0;runPractice=false;updateCheckpointStatus();$('hud').hidden=true;$('editor').classList.remove('active');overlay('RHYTHM PLATFORMER','PULSE VECTOR','Find your rhythm. Twelve original courses, from beginner to elite.',[['▶ Play',()=>{enterLandscape();showCampaign()},true],['Settings',openSettings],['Credits',openCredits],['Customize',openCustomize],['Level editor',()=>openEditor()],['Community',showCommunity]])}
-function start(){document.body.classList.remove('community-open');closeCampaign();const campaignIndex=courses.findIndex(course=>course.id===level.id);if(campaignIndex>=0&&!isUnlocked(campaignIndex)){menu();selectCampaign(campaignIndex,false);return}enterLandscape();attempt++;state='playing';held=false;accumulator=0;camera=0;time=0;formBurstUntil=0;$('formBurst').classList.remove('active');particles=[];effects=[];trailPoints=[];flash=0;respawnDelay=0;nextAutoCheckpointAt=3.5;runPractice=practiceSelected;player={x:140,y:FLOOR-SIZE,vy:0,mode:'cube',angle:0,ground:true,gravity:1,portal:null,pad:null,gravityPortal:null,usedOrbs:[]};checkpoints=[{player:{...player},time:0}];updateCheckpointStatus();$('overlay').hidden=true;$('editor').classList.remove('active');$('hud').hidden=false;audioStart()}
-function end(win){if(state!=='playing')return;if(runPractice&&!win){checkpointRestart();return}if(runPractice&&win){practiceClears[level.id]=true;persist('pv-practice-clears',practiceClears);renderCards()}state=win?'won':'dead';music.pause();held=false;if(win){player.x=level.length;saveBest()}else saveBest();actionBurst(player,win?'#a6ffdc':'#ff8d9d',win?45:38);const progress=Math.min(100,Math.floor(player.x/level.length*100));let next=courses[courses.indexOf(level)+1];let buttons=[['↻ Retry',start,true],['Courses',courses.includes(level)?showCampaign:menu]];if(win&&courses.includes(level)&&next&&isUnlocked(courses.indexOf(next)))buttons.unshift(['Next course',()=>playCampaign(courses.indexOf(next)),true]);if(editLevel&&level.id===editLevel.id)buttons.push(['Back to editor',()=>openEditor(editLevel)]);overlay(win?(runPractice?'PRACTICE COMPLETE':'COURSE COMPLETE'):level.name.toUpperCase(),win?'CLEAR!':progress+'%',win?(runPractice?'Practice cleared':'Course cleared')+' in '+attempt+' attempt'+(attempt===1?'':'s')+'.':'Attempt '+attempt+' · Best '+(best[level.id]||0)+'%',buttons)}
+function menu(){renderGlitchStatus(null);document.body.classList.remove('community-open');closeCampaign();state='menu';music.pause();camera=0;held=false;particles=[];effects=[];trailPoints=[];flash=0;runPractice=false;updateCheckpointStatus();$('hud').hidden=true;$('editor').classList.remove('active');overlay('RHYTHM PLATFORMER','PULSE VECTOR','Find your rhythm. Twelve original courses, from beginner to elite.',[['▶ Play',()=>{enterLandscape();showCampaign()},true],['Settings',openSettings],['Credits',openCredits],['Customize',openCustomize],['Level editor',()=>openEditor()],['Community',showCommunity]])}
+function start(){document.body.classList.remove('community-open');closeCampaign();const campaignIndex=courses.findIndex(course=>course.id===level.id);if(campaignIndex>=0&&!isUnlocked(campaignIndex)){menu();selectCampaign(campaignIndex,false);return}enterLandscape();attempt++;state='playing';held=false;accumulator=0;camera=0;time=0;formBurstUntil=0;$('formBurst').classList.remove('active');particles=[];effects=[];trailPoints=[];flash=0;respawnDelay=0;nextAutoCheckpointAt=3.5;runPractice=practiceSelected;player={x:140,y:FLOOR-SIZE,vy:0,mode:'cube',angle:0,ground:true,gravity:1,portal:null,pad:null,gravityPortal:null,usedOrbs:[],glitches:createGlitchSchedule(level),glitchIndex:0,glitchPhase:0,glitchOriginalGravity:1};renderGlitchStatus(player);checkpoints=[{player:{...player},time:0}];updateCheckpointStatus();$('overlay').hidden=true;$('editor').classList.remove('active');$('hud').hidden=false;audioStart()}
+function end(win){if(state!=='playing')return;if(runPractice&&!win){checkpointRestart();return}if(runPractice&&win){practiceClears[level.id]=true;persist('pv-practice-clears',practiceClears);renderCards()}state=win?'won':'dead';renderGlitchStatus(null);music.pause();held=false;if(win){player.x=level.length;saveBest()}else saveBest();actionBurst(player,win?'#a6ffdc':'#ff8d9d',win?45:38);const progress=Math.min(100,Math.floor(player.x/level.length*100));let next=courses[courses.indexOf(level)+1];let buttons=[['↻ Retry',start,true],['Courses',courses.includes(level)?showCampaign:menu]];if(win&&courses.includes(level)&&next&&isUnlocked(courses.indexOf(next)))buttons.unshift(['Next course',()=>playCampaign(courses.indexOf(next)),true]);if(editLevel&&level.id===editLevel.id)buttons.push(['Back to editor',()=>openEditor(editLevel)]);overlay(win?(runPractice?'PRACTICE COMPLETE':'COURSE COMPLETE'):level.name.toUpperCase(),win?'CLEAR!':progress+'%',win?(runPractice?'Practice cleared':'Course cleared')+' in '+attempt+' attempt'+(attempt===1?'':'s')+'.':'Attempt '+attempt+' · Best '+(best[level.id]||0)+'%',buttons)}
 function pause(){if(state==='playing'){state='paused';held=false;music.pause();overlay(level.name.toUpperCase(),'PAUSED','Take a breath.',[['Resume',()=>{state='playing';$('overlay').hidden=true;audioStart(false)},true],['Restart',start],['Courses',courses.includes(level)?showCampaign:menu]])}else if(state==='paused'){state='playing';$('overlay').hidden=true;audioStart(false)}}
 $('pause').onclick=pause;$('play').onclick=()=>{enterLandscape();showCampaign()};$('openSettings').onclick=openSettings;$('openCredits').onclick=openCredits;$('openCustomize').onclick=openCustomize;$('homeBtn').onclick=menu;$('openEditor').onclick=()=>openEditor();$('openCommunity').onclick=showCommunity;
 function jumpCube(p,power=JUMP){p.vy=-power*p.gravity;p.ground=false;if(power===JUMP)jumpSparks(p)}
@@ -643,7 +692,7 @@ function announceForm(form){$('formBurst').textContent=form.toUpperCase();$('for
 function tick(dt){
  if(respawnDelay>0){respawnDelay=Math.max(0,respawnDelay-dt);if(respawnDelay===0){audioStart(false);updateCheckpointStatus()}return}
  time+=dt;if(formBurstUntil&&time>=formBurstUntil){$('formBurst').classList.remove('active');formBurstUntil=0}
- const p=player,previousY=p.y,wasGround=p.ground;p.x+=level.speed*dt;
+ const p=player,previousY=p.y,wasGround=p.ground;p.x+=level.speed*dt;processGravityGlitch(p);
  if(p.mode==='cube'){
   if(held&&p.ground&&controlSettings.autoJump)jumpCube(p);
   p.vy+=GRAVITY*p.gravity*dt;p.y+=p.vy*dt;p.ground=false;
@@ -830,11 +879,14 @@ function draw(){let l=state==='editing'?editLevel:level, cam=state==='editing'?e
  }
  ctx.shadowBlur=0;
  for(const p of particles){ctx.globalAlpha=Math.min(1,Math.max(0,p.life*2));ctx.fillStyle=p.color||c;const size=p.size||5;ctx.fillRect(p.x-camera,p.y,size,size)}ctx.globalAlpha=1;
+ if(state==='playing'&&player.glitchPhase===2&&controlSettings.effects==='high'){
+  ctx.fillStyle='#e384ff10';for(let row=0;row<5;row++){const y=(Math.floor(time*17)*19+row*113)%H;ctx.fillRect((row*199+Math.floor(time*10)*47)%W,y,120+row*19,2+row%3)}
+ }
  if(flash>0){ctx.fillStyle='rgba(219,250,255,'+flash+')';ctx.fillRect(0,0,W,H)}
  if(state==='playing'||state==='paused'||state==='won')drawPlayer(player,c);else if(state==='menu')drawPlayer({x:190,y:FLOOR-SIZE,angle:0,mode:'cube'},c);
 }
 function frame(now){if(document.body.dataset.state!==state){document.body.dataset.state=state;applyPendingUpdate()}let dt=Math.min(.05,(now-last)/1000);last=now;visualClock+=dt;if(state==='playing'){accumulator+=dt;while(accumulator>=1/120&&state==='playing'){tick(1/120);accumulator-=1/120}}if(state!=='paused'){particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}effects=effects.filter(e=>e.age<e.duration);for(const e of effects)e.age+=dt;flash=Math.max(0,flash-dt*.75)}draw();requestAnimationFrame(frame)}
-function openEditor(existing){document.body.classList.remove('community-open');closeCampaign();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});state='editing';music.pause();held=false;particles=[];effects=[];trailPoints=[];flash=0;runPractice=false;updateCheckpointStatus();editLevel=existing?JSON.parse(JSON.stringify(existing)):{id:'custom-'+Date.now(),name:'My course',difficulty:'Custom',kind:'mixed',speed:350,length:8160,color:'#83fbe3',objects:[]};editX=0;$('customName').value=editLevel.name;$('customSpeed').value=editLevel.speed;$('creatorName').value=load('pv-creator','');$('publishStatus').textContent='';$('scroll').max=editLevel.length-W;$('scroll').value=0;$('overlay').hidden=true;$('hud').hidden=true;$('editor').classList.add('active')}
+function openEditor(existing){renderGlitchStatus(null);document.body.classList.remove('community-open');closeCampaign();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});state='editing';music.pause();held=false;particles=[];effects=[];trailPoints=[];flash=0;runPractice=false;updateCheckpointStatus();editLevel=existing?JSON.parse(JSON.stringify(existing)):{id:'custom-'+Date.now(),name:'My course',difficulty:'Custom',kind:'mixed',speed:350,length:8160,color:'#83fbe3',objects:[]};editX=0;$('customName').value=editLevel.name;$('customSpeed').value=editLevel.speed;$('creatorName').value=load('pv-creator','');$('publishStatus').textContent='';$('scroll').max=editLevel.length-W;$('scroll').value=0;$('overlay').hidden=true;$('hud').hidden=true;$('editor').classList.add('active')}
 const toolLabels={spike:'Spike','spike-down':'Ceiling spike',block:'Block',pad:'Pad',orb:'Jump orb',saw:'Saw',cube:'Cube',ship:'Ship',wave:'Wave','gravity-up':'Gravity ↑','gravity-down':'Gravity ↓',erase:'Erase'};const toolsList=Object.keys(toolLabels);toolsList.forEach(t=>{let b=document.createElement('button');b.textContent=toolLabels[t];if(t===tool)b.classList.add('selected');b.onclick=()=>{tool=t;for(let el of $('tools').children)el.classList.toggle('selected',el===b)};$('tools').append(b)});
 function place(e){const rect=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)*W/rect.width/40+editX/40)*40,y=FLOOR-Math.ceil((FLOOR-(e.clientY-rect.top)*H/rect.height)/40)*40;if(x<200||x>=editLevel.length-40||editLevel.objects.length>=1500&&tool!=='erase')return;if(tool==='erase'){editLevel.objects=editLevel.objects.filter(o=>!(x>=o.x-20&&x<o.x+o.w&&y>=o.y-40&&y<o.y+o.h));return}let oy=Math.max(CEIL,Math.min(FLOOR-40,y));const portal=['ship','cube','wave','gravity-up','gravity-down'].includes(tool);let o={type:tool,x,y:portal?CEIL:tool==='pad'?FLOOR-9:oy,w:40,h:portal?FLOOR-CEIL:tool==='pad'?9:40};editLevel.objects=editLevel.objects.filter(a=>!(a.x===o.x&&a.y===o.y));editLevel.objects.push(o);editLevel.objects.sort((a,b)=>a.x-b.x)}
 $('scroll').oninput=e=>editX=Number(e.target.value);$('extend').onclick=()=>{editLevel.length=Math.min(100000,editLevel.length+960);$('scroll').max=editLevel.length-W};
