@@ -895,12 +895,40 @@ $('saveLevel').onclick=()=>{nameEdit();customs=customs.filter(l=>l.id!==editLeve
 $('testLevel').onclick=()=>{nameEdit();level=JSON.parse(JSON.stringify(editLevel));attempt=0;start()};$('exitEditor').onclick=menu;
 
 const COMMUNITY_API='https://pulse-vector-community-kayden.smilingether32.chatgpt.site';
-let communityOffset=0, communityRequest=0, publishRetry=null;
+let communityOffset=0, communityRequest=0, publishRetry=null, claimInProgress=false;
 async function communityFetch(path,options){
  const response=await fetch(COMMUNITY_API+path,options);
  const payload=await response.json().catch(()=>({}));
  if(!response.ok)throw Error(payload.error||'Community service could not be reached.');
  return payload
+}
+async function claimPhoneUnlock(){
+ const token=new URLSearchParams(location.hash.slice(1)).get('unlock');
+ if(!token||claimInProgress)return;
+ const onPhone=/iPhone|iPod|Android.*Mobile|Mobile.*Android/i.test(navigator.userAgent||'')||navigator.userAgentData?.mobile===true;
+ if(!onPhone){
+  overlay('PRIVATE PHONE UNLOCK','OPEN ON PHONE','Use this private link in the browser on your phone.',[['Back',menu]]);return
+ }
+ let deviceId;
+ try{
+  deviceId=localStorage.getItem('pv-unlock-device');
+  if(!deviceId){deviceId=crypto.randomUUID();localStorage.setItem('pv-unlock-device',deviceId)}
+ }catch{
+  overlay('PRIVATE PHONE UNLOCK','SAVE UNAVAILABLE','Enable browser storage and open the link again.',[['Back',menu]]);return
+ }
+ claimInProgress=true;
+ overlay('PRIVATE PHONE UNLOCK','UNLOCKING','Saving your campaign progress on this phone…',[]);
+ try{
+  const result=await communityFetch('/device-unlock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,deviceId})});
+  if(result.clearedCourses!==2)throw Error('Unexpected unlock response.');
+  best[courses[0].id]=100;best[courses[1].id]=100;
+  localStorage.setItem('pv-best',JSON.stringify(best));
+  const url=new URL(location.href);url.hash='';history.replaceState(null,'',url.href);
+  renderCards();selectCampaign(2,false);
+  overlay('PRIVATE PHONE UNLOCK','LEVEL 3 UNLOCKED','Level 2 is cleared on this phone. Your progress is saved.',[['Play Level 3',()=>{chooseMode(false);playCampaign(2)},true],['Campaign',showCampaign]])
+ }catch(error){
+  overlay('PRIVATE PHONE UNLOCK','UNLOCK PAUSED',error.message||'Try the link again.',[['Retry',claimPhoneUnlock,true],['Back',menu]])
+ }finally{claimInProgress=false}
 }
 function showCommunity(){
  closeCampaign();if(state!=='menu')menu();document.body.classList.add('community-open');
@@ -954,6 +982,7 @@ $('publishLevel').onclick=async()=>{
  finally{button.disabled=false}
 };
 loadCommunity();
+claimPhoneUnlock();
 const sharedLevel=new URLSearchParams(location.search).get('level');
 if(sharedLevel&&/^[a-f0-9-]{36}$/i.test(sharedLevel)){
  $('communityStatus').textContent='Loading shared level…';
@@ -971,7 +1000,7 @@ let checkingRelease=false;
 let updatingRelease=false;
 
 function safeToUpdate(){
- if($('garage').open||$('settings').open||$('credits').open||$('publishLevel').disabled)return false;
+ if(claimInProgress||$('garage').open||$('settings').open||$('credits').open||$('publishLevel').disabled)return false;
  if(state==='menu')return true;
  return (state==='dead'||state==='won')&&(!editLevel||editLevel.id!==level.id)
 }

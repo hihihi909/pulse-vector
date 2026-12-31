@@ -16,11 +16,26 @@ function validateLevel(value) {
  const name=cleanText(value.name,32);if(!name)return null;
  return {name,difficulty:'Community',kind:'mixed',speed:value.speed,length:value.length,color:/^#[0-9a-f]{6}$/i.test(value.color)?value.color:'#83fbe3',objects};
 }
+async function phoneUnlock(request,env){
+ const ua=request.headers.get('user-agent')||'';
+ if(!/iPhone|iPod|Android.*Mobile|Mobile.*Android/i.test(ua)&&request.headers.get('sec-ch-ua-mobile')!=='?1')return json({error:'Open the private link on your phone.'},403);
+ let data;try{data=await request.json()}catch{return json({error:'Invalid unlock request.'},400)}
+ const {token,deviceId}=data||{};
+ if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(token)||typeof deviceId!=='string'||!idPattern.test(deviceId))return json({error:'Invalid unlock link.'},400);
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+ const hash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+ if(!env.PHONE_UNLOCK_HASH||hash!==env.PHONE_UNLOCK_HASH)return json({error:'Invalid unlock link.'},403);
+ await env.DB.prepare('INSERT OR IGNORE INTO device_unlock_claims (claim_hash,device_id,claimed_at) VALUES (?,?,?)').bind(hash,deviceId,Date.now()).run();
+ const claim=await env.DB.prepare('SELECT device_id FROM device_unlock_claims WHERE claim_hash=?').bind(hash).first();
+ if(!claim||claim.device_id!==deviceId)return json({error:'This unlock has already been claimed by another phone.'},409);
+ return json({ok:true,clearedCourses:2})
+}
 export default {
  async fetch(request,env) {
   const url=new URL(request.url),path=url.pathname;
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
   try {
+   if(path==='/device-unlock'&&request.method==='POST')return await phoneUnlock(request,env);
    if(path==='/health' || path==='/') {await env.DB.prepare('SELECT COUNT(*) AS total FROM levels').first();return json({ok:true,service:'Pulse Vector Community'});}
    if(path==='/levels'&&request.method==='GET'){
     const query=cleanText(url.searchParams.get('q'),40),sort=url.searchParams.get('sort')==='popular'?'plays DESC, created_at DESC':'created_at DESC';
