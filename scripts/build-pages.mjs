@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,6 +24,7 @@ const stampedHtml = html
 await Promise.all([
   writeFile(resolve(output, 'index.html'), stampedHtml),
   writeFile(resolve(output, 'version.json'), JSON.stringify({ version, sequence }) + '\n'),
+  cp(resolve(project, 'sounds'), resolve(output, 'sounds'), { recursive: true }),
   ...['icon.png', 'soundtrack.wav', '.nojekyll'].map(file =>
     copyFile(resolve(project, file), resolve(output, file))
   ),
