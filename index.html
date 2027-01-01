@@ -344,11 +344,11 @@ body[data-state="playing"][data-control="button"] #touchControl small{font-size:
 <label class="setting-row">Keyboard jump<select id="keyScheme"><option value="both">Space or ↑</option><option value="space">Space</option><option value="up">Up arrow</option></select></label>
 <label class="setting-row">Repeat jump while held<input id="autoJump" type="checkbox"></label>
 <label class="setting-row">Music enabled<input id="settingsMusic" type="checkbox"></label>
-<label class="setting-row">Music volume <input id="musicVolume" type="range" min="0" max="100" step="5"></label><label class="setting-row">Sound effects enabled<input id="settingsSfx" type="checkbox"></label><label class="setting-row">Sound effects volume<input id="sfxVolume" type="range" min="0" max="100" step="5"></label>
+<label class="setting-row">Music volume <input id="musicVolume" type="range" min="0" max="100" step="5"></label><label class="setting-row">Music track<select id="musicTrack"><option value="auto">Automatic by course</option><option value="neon">Neon Drive</option><option value="reactor">Reactor Rush</option><option value="classic">Original Pulse</option></select></label><label class="setting-row">Sound effects enabled<input id="settingsSfx" type="checkbox"></label><label class="setting-row">Sound effects volume<input id="sfxVolume" type="range" min="0" max="100" step="5"></label>
 <label class="setting-row">Visual effects<select id="effectLevel"><option value="high">Neon glow and full effects</option><option value="reduced">Reduced effects</option></select></label>
 </div></dialog>
 <dialog id="credits" class="options-dialog"><div class="options-header"><h2>Credits</h2><button id="creditsDone">Done</button></div><div class="credit-list"><div><strong>Pulse Vector</strong><span>Original rhythm platformer project by Kayden</span></div><div><strong>Game development</strong><span>Built collaboratively with Codex</span></div><div><strong>Soundtrack</strong><span>Original electronic soundtrack and arcade sound effects generated with Sound</span></div><div><strong>Community</strong><span>Thanks to the players and creators sharing their courses.</span></div></div></dialog>
-<audio id="music" src="soundtrack.wav" preload="auto" loop></audio>
+<audio id="music" src="music/neon-drive.mp3" preload="auto" loop></audio>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d');
@@ -548,7 +548,13 @@ function processGravityGlitch(p){
 function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 let best=load('pv-best',{}), customs=load('pv-customs',[]), level=courses[0], state='menu', player, camera=0, time=0, attempt=0, held=false, muted=load('pv-muted',false), particles=[], effects=[], trailPoints=[], flash=0,last=performance.now(), editLevel=null, tool='spike', editX=0, accumulator=0;
 const music=$('music');
-const settingsDefaults={control:'anywhere',keys:'both',autoJump:true,volume:48,sfx:true,sfxVolume:65,effects:'high'};
+const musicTracks={
+ neon:{name:'Neon Drive',path:'music/neon-drive.mp3',seconds:60},
+ reactor:{name:'Reactor Rush',path:'music/reactor-rush.mp3',seconds:90},
+ classic:{name:'Original Pulse',path:'soundtrack.wav',seconds:60}
+};
+let currentMusicTrack='neon';
+const settingsDefaults={control:'anywhere',keys:'both',autoJump:true,volume:48,musicTrack:'auto',sfx:true,sfxVolume:65,effects:'high'};
 let controlSettings={...settingsDefaults,...load('pv-control-settings',{})},visualClock=0;
 music.volume=controlSettings.volume/100;document.body.dataset.control=controlSettings.control;
 let practiceSelected=load('pv-practice-mode',false), runPractice=false, checkpoints=[], respawnDelay=0, nextAutoCheckpointAt=3.5, practiceClears=load('pv-practice-clears',{});
@@ -596,7 +602,7 @@ function removeCheckpoint(){
 function checkpointRestart(){
  const checkpoint=checkpoints.at(-1);
  player={...checkpoint.player};renderGlitchStatus(player);time=checkpoint.time;formBurstUntil=0;$('formBurst').classList.remove('active');nextAutoCheckpointAt=time+3.5;camera=Math.max(0,player.x-190);attempt++;held=false;particles=[];effects=[];trailPoints=[];flash=0;respawnDelay=.45;actionBurst(player,'#83fbe3',24);music.pause();
- try{music.currentTime=time%60}catch{}
+ seekMusic(time);
  updateCheckpointStatus('Restarting at '+Math.floor(player.x/level.length*100)+'%');
 }
 $('checkpointAdd').onclick=()=>addCheckpoint(true);$('checkpointRemove').onclick=removeCheckpoint;
@@ -605,14 +611,14 @@ function persist(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catc
 function soundLabel(){$('sound').textContent=muted?'♫ Music off':'♫ Music on';music.muted=muted;$('settingsMusic').checked=!muted}
 soundLabel(); $('sound').onclick=()=>{muted=!muted;persist('pv-muted',muted);soundLabel()};
 function openSettings(){
- $('controlScheme').value=controlSettings.control;$('keyScheme').value=controlSettings.keys;$('autoJump').checked=controlSettings.autoJump;$('musicVolume').value=controlSettings.volume;$('settingsSfx').checked=controlSettings.sfx;$('sfxVolume').value=controlSettings.sfxVolume;$('effectLevel').value=controlSettings.effects;$('settingsMusic').checked=!muted;$('settings').showModal()
+ $('controlScheme').value=controlSettings.control;$('keyScheme').value=controlSettings.keys;$('autoJump').checked=controlSettings.autoJump;$('musicVolume').value=controlSettings.volume;$('musicTrack').value=controlSettings.musicTrack;$('settingsSfx').checked=controlSettings.sfx;$('sfxVolume').value=controlSettings.sfxVolume;$('effectLevel').value=controlSettings.effects;$('settingsMusic').checked=!muted;$('settings').showModal()
 }
 function saveSettings(){
- controlSettings={control:$('controlScheme').value,keys:$('keyScheme').value,autoJump:$('autoJump').checked,volume:Number($('musicVolume').value),sfx:$('settingsSfx').checked,sfxVolume:Number($('sfxVolume').value),effects:$('effectLevel').value};
+ controlSettings={control:$('controlScheme').value,keys:$('keyScheme').value,autoJump:$('autoJump').checked,volume:Number($('musicVolume').value),musicTrack:$('musicTrack').value,sfx:$('settingsSfx').checked,sfxVolume:Number($('sfxVolume').value),effects:$('effectLevel').value};
  muted=!$('settingsMusic').checked;music.volume=controlSettings.volume/100;document.body.dataset.control=controlSettings.control;
  persist('pv-control-settings',controlSettings);persist('pv-muted',muted);soundLabel()
 }
-for(const id of ['controlScheme','keyScheme','autoJump','musicVolume','settingsSfx','sfxVolume','effectLevel','settingsMusic'])$(id).addEventListener('input',saveSettings);
+for(const id of ['controlScheme','keyScheme','autoJump','musicVolume','musicTrack','settingsSfx','sfxVolume','effectLevel','settingsMusic'])$(id).addEventListener('input',saveSettings);
 $('settingsDone').onclick=()=>{saveSettings();$('settings').close()};$('creditsDone').onclick=()=>$('credits').close();
 function openCredits(){$('credits').showModal()}
 function openCustomize(){if(state==='playing')pause();$('garage').showModal();showForm(activeForm)}
@@ -668,7 +674,25 @@ function playSfx(name,level=1){
 }
 preloadEffects();window.addEventListener('pointerdown',unlockSounds,{capture:true,passive:true});window.addEventListener('keydown',unlockSounds,{capture:true});
 document.addEventListener('click',event=>{if(event.target.closest('button:not(:disabled)'))playSfx('menu',.42)},true);
-function audioStart(reset=true){if(reset){try{music.currentTime=0}catch{}}music.play().catch(()=>{});}
+function matchingMusicTrack(){
+ if(controlSettings.musicTrack!=='auto'&&musicTracks[controlSettings.musicTrack])return controlSettings.musicTrack;
+ const rank=courses.findIndex(course=>course.id===level.id);
+ return rank>=6||(rank<0&&level.speed>=540)?'reactor':'neon'
+}
+function selectMusicTrack(){
+ const key=matchingMusicTrack();
+ if(key===currentMusicTrack)return false;
+ music.pause();currentMusicTrack=key;music.src=musicTracks[key].path;music.load?.();return true
+}
+function seekMusic(seconds){
+ const duration=Number.isFinite(music.duration)&&music.duration>0?music.duration:musicTracks[currentMusicTrack].seconds;
+ try{music.currentTime=seconds%duration}catch{}
+}
+function audioStart(reset=true){
+ const changed=selectMusicTrack();
+ if(reset)seekMusic(0);else if(changed)seekMusic(time);
+ music.play().catch(()=>{})
+}
 function saveBest(){if(runPractice)return;let score=Math.min(100,Math.floor(player.x/level.length*100));if(score>(best[level.id]||0)){best[level.id]=score;persist('pv-best',best);renderCards()}}
 function isUnlocked(index){
  return index===0||courses.slice(0,index).every(course=>(best[course.id]||0)>=100)

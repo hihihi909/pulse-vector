@@ -25,6 +25,7 @@ await Promise.all([
   writeFile(resolve(output, 'index.html'), stampedHtml),
   writeFile(resolve(output, 'version.json'), JSON.stringify({ version, sequence }) + '\n'),
   cp(resolve(project, 'sounds'), resolve(output, 'sounds'), { recursive: true }),
+  cp(resolve(project, 'music'), resolve(output, 'music'), { recursive: true }),
   ...['icon.png', 'soundtrack.wav', '.nojekyll'].map(file =>
     copyFile(resolve(project, file), resolve(output, file))
   ),
