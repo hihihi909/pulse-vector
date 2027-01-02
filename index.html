@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Pulse Vector">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080b16;color:#f4f6ff;font-family:system-ui,sans-serif;overflow-x:hidden}button,input,select{font:inherit}button{cursor:pointer;color:inherit;border:1px solid #34415c;background:#192238;border-radius:10px;padding:11px 16px;font-weight:750}button:hover,button:focus-visible{border-color:#7df9e8;background:#29415a}button.primary{background:#83fbe3;color:#102323;border-color:#83fbe3;box-shadow:0 0 26px #66fbe340}header{height:76px;display:flex;align-items:center;justify-content:space-between;max-width:1100px;margin:auto;padding:0 24px}header .brand{font-weight:1000;letter-spacing:.15em;font-size:19px}header .brand span{color:#83fbe3}main{max-width:1100px;margin:auto;padding:14px 24px 32px}.stage{position:relative;border:1px solid #34435c;border-radius:18px;overflow:hidden;background:#111a31;box-shadow:0 25px 80px #0006}canvas{display:block;width:100%;aspect-ratio:16/9;touch-action:none}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(115deg,#101729e8,#10172966);padding:22px;text-align:center}.overlay[hidden]{display:none}.hero{max-width:650px}.eyebrow{color:#89f7e4;letter-spacing:.18em;font-size:12px;font-weight:800}h1{font-size:clamp(35px,7vw,80px);line-height:.92;letter-spacing:-.07em;margin:12px 0 20px;font-weight:1000}h2{font-size:26px;margin:20px 0 12px}.sub{color:#cbd4ec;line-height:1.5;margin:12px 0 22px}.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.hud{position:absolute;top:14px;left:16px;right:16px;display:flex;align-items:center;gap:12px;pointer-events:none}.hud[hidden]{display:none}.hud button{pointer-events:auto;padding:8px 12px}.track{height:7px;background:#ffffff22;border-radius:10px;flex:1;overflow:hidden}.fill{height:100%;width:0;background:#8afbe8}.hud small{font-weight:800;min-width:40px}.level-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.level-head p{color:#8291ae;font-size:13px}.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{text-align:left;display:flex;gap:12px;align-items:center;border-radius:13px;padding:15px;background:#10182a;border:1px solid #2a354b}.tile{width:48px;height:48px;border-radius:12px;background:var(--color);color:#0b1425;display:grid;place-items:center;font-size:25px;flex:none}.card strong,.card small{display:block}.card small{color:#9eacc7;font-weight:500;margin-top:5px}.card .best{margin-left:auto;color:#a2f6e2;font-size:13px}.editor{margin-top:14px;background:#11192b;padding:14px;border-radius:14px;display:none}.editor.active{display:block}.editor-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.editor input,.editor select{background:#0b1222;color:#fff;border:1px solid #34415c;border-radius:7px;padding:9px;max-width:200px}.editor input[type=range]{flex:1;max-width:none}.muted{color:#a0aec6;font-size:13px}.selected{outline:2px solid #83fbe3}.foot{color:#8291ae;font-size:13px;margin-top:14px;text-align:center}@media(max-width:700px){header{height:58px;padding:0 12px}main{padding:8px 10px}.levels{grid-template-columns:1fr 1fr}.card{padding:10px;gap:8px}.tile{width:35px;height:35px}.card .best{display:none}.level-head p{display:none}.overlay{padding:10px}.sub{margin:8px 0 12px;font-size:13px}.hero h1{margin:6px 0 10px}.hud{top:7px;left:8px;right:8px}.hud button{padding:5px 8px}}
 
@@ -312,9 +313,16 @@ body[data-state="playing"][data-control="button"] #touchControl small{font-size:
 #glitchIndicator[data-phase="active"]{animation:glitchPulse .8s ease-in-out infinite alternate}
 @keyframes glitchPulse{from{box-shadow:0 0 12px #db65ff50}to{box-shadow:0 0 28px #db65ffa0}}
 @media(prefers-reduced-motion:reduce){#glitchIndicator[data-phase="active"]{animation:none}}
+
+#offlineStatus{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:48;padding:7px 12px;display:none;align-items:center;gap:9px;background:#14243de8;border:1px solid #8afbe839;border-radius:16px;color:#c1d5ed;font-size:12px;font-weight:650;max-width:calc(100% - 24px)}
+body[data-state="menu"] #offlineStatus{display:flex}
+#offlineStatus[data-ready="true"]{color:#a7ffe4;border-color:#83fbe365}
+#offlineStatus button{font-size:12px;min-height:32px;padding:5px 10px;border-radius:10px}
+#offlineStatus button[hidden]{display:none}
+@media(orientation:portrait){#offlineStatus{visibility:hidden}}
 </style>
 </head>
-<body data-state="menu" data-control="anywhere"><div id="rotateGate"><div class="rotate-art" aria-hidden="true">▯</div><h2>Rotate to landscape</h2><p>Pulse Vector plays horizontally. Turn your device sideways to enter the game.</p><button class="primary" id="rotateTry">Enter landscape</button></div><div id="updateNotice" role="status" aria-live="polite" hidden></div>
+<body data-state="menu" data-control="anywhere"><div id="rotateGate"><div class="rotate-art" aria-hidden="true">▯</div><h2>Rotate to landscape</h2><p>Pulse Vector plays horizontally. Turn your device sideways to enter the game.</p><button class="primary" id="rotateTry">Enter landscape</button></div><div id="updateNotice" role="status" aria-live="polite" hidden></div><div id="offlineStatus" role="status" aria-live="polite" data-ready="false"><span id="offlineText">Preparing offline play…</span><button id="offlineRetry" hidden>Retry</button></div>
 <header><button id="homeBtn" aria-label="Back to main menu">‹ Home</button><div class="brand">PULSE<span>VECTOR</span></div><div class="header-actions"><button id="garageBtn">Customize</button><button id="sound">♫ Sound on</button></div></header>
 <main>
 <section class="stage" id="gameStage"><canvas id="canvas" width="960" height="540" aria-label="Pulse Vector game"></canvas><button id="touchControl" aria-label="Jump or hold to fly">TAP / HOLD<small>Jump · Fly · Wave</small></button><div class="hud" id="hud" hidden><small id="mode">CUBE</small><div class="track"><div class="fill" id="fill"></div></div><small id="percent">0%</small><button class="practice-control" id="checkpointAdd" title="Add checkpoint (C)" aria-label="Add checkpoint" hidden>+</button><button class="practice-control" id="checkpointRemove" title="Remove checkpoint (X)" aria-label="Remove checkpoint" hidden>−</button><button id="pause" aria-label="Pause">Ⅱ</button></div><div id="practiceStatus" hidden></div><div id="formBurst" aria-hidden="true"></div><div id="glitchIndicator" role="status" hidden></div><div id="tapHint">Tap to jump · Tap a glowing orb · Hold to fly</div><div class="overlay" id="overlay"><div class="hero"><div class="eyebrow" id="tag">RHYTHM PLATFORMER</div><h1 id="title">PULSE<br>VECTOR</h1><p class="sub" id="desc">Find your rhythm. Twelve original courses, with new challenges to unlock.</p><div class="actions" id="actions"><button class="primary" id="play">▶ Play</button><button id="openSettings">Settings</button><button id="openCredits">Credits</button><button id="openCustomize">Customize</button><button id="openEditor">Level editor</button><button id="openCommunity">Community</button></div></div></div></section>
@@ -1093,6 +1101,7 @@ $('testLevel').onclick=()=>{nameEdit();level=JSON.parse(JSON.stringify(editLevel
 const COMMUNITY_API='https://pulse-vector-community-kayden.smilingether32.chatgpt.site';
 let communityOffset=0, communityRequest=0, publishRetry=null, claimInProgress=false;
 async function communityFetch(path,options){
+ if(navigator.onLine===false)throw Error('Community levels need internet access.');
  const response=await fetch(COMMUNITY_API+path,options);
  const payload=await response.json().catch(()=>({}));
  if(!response.ok)throw Error(payload.error||'Community service could not be reached.');
@@ -1195,6 +1204,56 @@ let pendingRelease=null;
 let checkingRelease=false;
 let updatingRelease=false;
 
+let offlineRegistration=null,offlineReady=false,offlineUpdating=false,offlineVersionRequested=null;
+function offlineMessage(data){
+ if(!data||!String(data.type||'').startsWith('OFFLINE_'))return;
+ const status=$('offlineStatus'),text=$('offlineText'),retry=$('offlineRetry');
+ if(data.type==='OFFLINE_READY'&&data.version===runningVersion){
+  offlineReady=true;status.dataset.ready='true';text.textContent='✓ Offline ready · all 12 levels + music';retry.hidden=true
+ }else if(data.type==='OFFLINE_PROGRESS'){
+  offlineReady=false;status.dataset.ready='false';const pct=Math.floor(100*(data.completed||0)/Math.max(1,data.total||1));
+  text.textContent='Downloading offline game… '+pct+'%';retry.hidden=navigator.onLine!==false
+ }else if(data.type==='OFFLINE_READY'){
+  offlineReady=false;status.dataset.ready='false';text.textContent='Updating offline game…';retry.hidden=true
+ }else if(data.type==='OFFLINE_ERROR'){
+  offlineReady=false;status.dataset.ready='false';text.textContent='Offline download interrupted';retry.hidden=false
+ }
+}
+function requestOfflineStatus(){
+ const worker=navigator.serviceWorker?.controller||offlineRegistration?.active;
+ if(!worker)return;
+ const channel=new MessageChannel();
+ channel.port1.onmessage=event=>{offlineMessage(event.data);if(event.data.type==='OFFLINE_PROGRESS'&&event.data.version===runningVersion&&navigator.onLine!==false)worker.postMessage({type:'OFFLINE_REPAIR'});channel.port1.close()};
+ worker.postMessage({type:'OFFLINE_STATUS'},[channel.port2])
+}
+async function prepareOffline(retry=false){
+ if(!('serviceWorker' in navigator)){
+  $('offlineText').textContent='Offline play unavailable in this browser';return
+ }
+ if(navigator.onLine===false&&navigator.serviceWorker.controller){requestOfflineStatus();return}
+ if(retry&&navigator.onLine===false){$('offlineText').textContent='Connect to the internet to finish downloading';return}
+ if(offlineUpdating)return;
+ offlineUpdating=true;
+ try{
+  offlineRegistration=await navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'});
+  const watch=()=>{const worker=offlineRegistration.installing;if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='activated')requestOfflineStatus();if(worker.state==='redundant'&&!offlineReady)offlineMessage({type:'OFFLINE_ERROR'})})};
+  watch();offlineRegistration.addEventListener('updatefound',watch);
+  if(retry){await offlineRegistration.update();if(!offlineRegistration.installing)offlineRegistration.active?.postMessage({type:'OFFLINE_REPAIR'})}
+  requestOfflineStatus();
+  navigator.serviceWorker.ready.then(()=>requestOfflineStatus()).catch(()=>{})
+ }catch{
+  offlineMessage({type:'OFFLINE_ERROR'})
+ }finally{offlineUpdating=false}
+}
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.addEventListener('message',event=>offlineMessage(event.data));
+ navigator.serviceWorker.addEventListener('controllerchange',requestOfflineStatus);
+ window.addEventListener('online',()=>{prepareOffline(true);requestOfflineStatus()});
+ window.addEventListener('focus',requestOfflineStatus);
+ window.addEventListener('pointerdown',()=>{navigator.storage?.persist?.().catch(()=>{})},{once:true});
+}
+$('offlineRetry').onclick=()=>prepareOffline(true);
+prepareOffline();
 function safeToUpdate(){
  if(claimInProgress||$('garage').open||$('settings').open||$('credits').open||$('publishLevel').disabled)return false;
  if(state==='menu')return true;
@@ -1235,7 +1294,8 @@ async function checkForUpdate(){
   if(!response.ok)return;
   const latest=await response.json();
   if(releasePattern.test(latest.version||'')&&Number.isSafeInteger(latest.sequence)&&latest.sequence>runningSequence&&latest.version!==runningVersion){
-   if(!pendingRelease||latest.sequence>=pendingRelease.sequence)pendingRelease=latest
+   if(!pendingRelease||latest.sequence>=pendingRelease.sequence)pendingRelease=latest;
+   if(offlineRegistration&&offlineVersionRequested!==latest.version&&navigator.onLine!==false){offlineVersionRequested=latest.version;offlineRegistration.update().catch(()=>{})}
   }
  }catch{/* Transient offline or deployment errors are retried at the next check. */}
  finally{checkingRelease=false;applyPendingUpdate()}

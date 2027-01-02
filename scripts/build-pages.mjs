@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,8 +26,18 @@ await Promise.all([
   writeFile(resolve(output, 'version.json'), JSON.stringify({ version, sequence }) + '\n'),
   cp(resolve(project, 'sounds'), resolve(output, 'sounds'), { recursive: true }),
   cp(resolve(project, 'music'), resolve(output, 'music'), { recursive: true }),
-  ...['icon.png', 'soundtrack.wav', '.nojekyll'].map(file =>
+  ...['icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'soundtrack.wav', '.nojekyll'].map(file =>
     copyFile(resolve(project, file), resolve(output, file))
   ),
 ]);
+const audioAssets = (await Promise.all(['music','sounds'].map(async directory =>
+  (await readdir(resolve(project,directory),{withFileTypes:true}))
+    .filter(entry=>entry.isFile() && /\.(wav|mp3)$/i.test(entry.name))
+    .map(entry=>directory+'/'+entry.name)
+))).flat().sort();
+const offlineAssets = ['index.html','version.json','manifest.webmanifest','icon.png','icon-192.png','icon-512.png','soundtrack.wav',...audioAssets];
+const worker = (await readFile(resolve(project,'sw.js'),'utf8'))
+  .replace('__PULSE_SW_VERSION__',version)
+  .replace('__PULSE_SW_ASSETS__',JSON.stringify(offlineAssets));
+await writeFile(resolve(output,'sw.js'),worker);
 console.log('Built Pulse Vector release ' + version + ' (#' + sequence + ')');
